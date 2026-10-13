@@ -7,7 +7,7 @@ photo — the highest-quality original among them.
 
 Format decides first, in descending order:
 
-```
+```text
 RAW (.cr2, .cr3, .nef, .arw, .orf, .raf, .rw2, .dng)
   > TIFF (.tiff, .tif)
     > PNG (.png)
@@ -29,7 +29,7 @@ signal and is only reached when size is inconclusive.
 
 ## The election
 
-```
+```text
 duplicate group
     │
     ▼
