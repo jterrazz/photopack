@@ -68,4 +68,4 @@ cargo test -p photopack-core  # core unit and e2e
 ```
 
 The lint and format gates are not testing — they are
-[02 — Developing](02-developing.md)'s.
+[Developing](develop.md)'s.

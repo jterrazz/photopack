@@ -38,7 +38,7 @@ the core compiles on Linux, macOS and Windows without change.
 | Image decoding     | `image` 0.25              | PNG, TIFF, WebP, and the JPEG fallback                        |
 | JPEG decoding      | `turbojpeg` 1.4           | libjpeg-turbo, optional default feature                       |
 | Image resize       | `fast_image_resize` 6     | SIMD resize for the 9×8 perceptual target                     |
-| Perceptual hashing | none — hand-rolled        | aHash and dHash computed in-repo, [ADR-001](decisions/001-custom-ahash-dhash-over-img-hash.md) |
+| Perceptual hashing | none — hand-rolled        | aHash and dHash computed in-repo, [ADR-001](../decisions/001-custom-ahash-dhash-over-img-hash.md) |
 | SHA-256            | `sha2` with `sha2-asm`    | Hardware-accelerated on ARM                                   |
 | EXIF               | `kamadak-exif`            | Date, camera, GPS, dimensions                                 |
 | Parallelism        | `rayon`                   | Scanning, hashing, copying, conversion                        |
@@ -74,9 +74,9 @@ the core compiles on Linux, macOS and Windows without change.
 | HEIC encoding   | `sips`          | `libheif-rs`           | `sips` costs no dependency and reaches the hardware encoder             |
 
 The perceptual-hash row is two recorded decisions: replacing `img_hash` is
-[ADR-001](decisions/001-custom-ahash-dhash-over-img-hash.md), and the
+[ADR-001](../decisions/001-custom-ahash-dhash-over-img-hash.md), and the
 full-resolution rule that control made possible is
-[ADR-002](decisions/002-full-resolution-decode-no-dct-scaling.md).
+[ADR-002](../decisions/002-full-resolution-decode-no-dct-scaling.md).
 
 ## Standing rules
 
@@ -164,9 +164,9 @@ sources (local folders)
     └──▶ HEIC export  sips conversion, parallel, incremental, macOS only
 ```
 
-The chapters behind each step: [06 — Deduplication](06-deduplication.md),
-[07 — Source of truth](07-source-of-truth.md), [05 — Catalog](05-catalog.md),
-[09 — Pack and export](09-pack-and-export.md).
+The pages behind each step: [Deduplication](deduplication.md),
+[Source of truth](source-of-truth.md), [Catalog](catalog.md),
+[Pack and export](pack-and-export.md).
 
 ## Why it is fast
 

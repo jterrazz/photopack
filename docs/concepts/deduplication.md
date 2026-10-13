@@ -43,13 +43,13 @@ Hamming distance is the measure: the count of differing bits between two
 ### The decode pipeline
 
 Hand-rolled, replacing `img_hash`
-([ADR-001](decisions/001-custom-ahash-dhash-over-img-hash.md)):
+([ADR-001](../decisions/001-custom-ahash-dhash-over-img-hash.md)):
 
 - JPEG goes through `turbojpeg`, which decodes directly to grayscale
   (GRAY, one byte per pixel, chroma skipped entirely). Decoding is
   full-resolution and must stay so — DCT-scaled intermediates of an original
   and its recompression diverge past the threshold
-  ([ADR-002](decisions/002-full-resolution-decode-no-dct-scaling.md)).
+  ([ADR-002](../decisions/002-full-resolution-decode-no-dct-scaling.md)).
 - PNG, TIFF and WebP go through the `image` crate to RGB, resize to 9×8,
   then a manual BT.601 conversion over the 72 remaining pixels.
 - Both paths apply EXIF orientation before the resize. iPhone originals

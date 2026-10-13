@@ -2,7 +2,7 @@
 
 Two outputs with opposite natures: an archive you must be able to trust
 forever, and a product you regenerate at will. The split is
-[ADR-003](decisions/003-pack-export-split-content-addressable.md).
+[ADR-003](../decisions/003-pack-export-split-content-addressable.md).
 
 ## Pack — the lossless archive
 

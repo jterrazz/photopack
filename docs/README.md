@@ -1,28 +1,38 @@
-# The photopack corpus
+# The photopack manual
 
-How the engine works and how it is built, one subject per chapter. The
-product knowledge above it — why Photopack exists, who it is for, how it is
+How the engine works and how it is built, one subject per page. The product
+knowledge above it — why Photopack exists, who it is for, how it is
 positioned — is not here.
 
-## Chapters
+## Guides
 
-| Chapter                                        | Holds                                                                     |
-| ----------------------------------------------- | -------------------------------------------------------------------------- |
-| [01 — Architecture](01-architecture.md)        | The two crates, the dependency stack, the source layout, the standing rules |
-| [02 — Developing](02-developing.md)            | The toolchain, the gates, which crate a change belongs in, what it owes  |
-| [03 — Testing](03-testing.md)                  | Where tests live, what they pin, how e2e fixtures are made               |
-| [05 — Catalog](05-catalog.md)                  | The SQLite catalog: schema, indexes, migrations, batching                |
-| [06 — Deduplication](06-deduplication.md)      | The three signals, the confidence levels, the five-phase pipeline        |
-| [07 — Source of truth](07-source-of-truth.md)  | How a duplicate group elects its best version                            |
-| [08 — Formats](08-formats.md)                  | What can be scanned, which formats get a perceptual hash                 |
-| [09 — Pack and export](09-pack-and-export.md)  | The lossless archive, and the compressed HEIC library                    |
-| [10 — CLI](10-cli.md)                          | The command families and the invariants `--help` does not state          |
+| Page                            | Holds                                                           |
+| ------------------------------- | --------------------------------------------------------------- |
+| [Develop](guides/develop.md)    | The toolchain, the gates, which crate a change belongs in, what it owes |
+| [Test](guides/test.md)          | Where tests live, what they pin, how e2e fixtures are made      |
 
-There is no `04-operating.md`: photopack ships nothing that runs — no image,
-no publishable package, no provisioned platform — it is `cargo install`ed
-from source.
+## Concepts
+
+| Page                                          | Holds                                                                       |
+| --------------------------------------------- | --------------------------------------------------------------------------- |
+| [Architecture](concepts/architecture.md)      | The two crates, the dependency stack, the source layout, the standing rules |
+| [Catalog](concepts/catalog.md)                | The SQLite catalog: schema, indexes, migrations, batching                   |
+| [Deduplication](concepts/deduplication.md)    | The three signals, the confidence levels, the five-phase pipeline           |
+| [Source of truth](concepts/source-of-truth.md) | How a duplicate group elects its best version                              |
+| [Pack and export](concepts/pack-and-export.md) | The lossless archive, and the compressed HEIC library                      |
+
+## Reference
+
+| Page                          | Holds                                                          |
+| ----------------------------- | -------------------------------------------------------------- |
+| [CLI](reference/cli.md)       | The command families and the invariants `--help` does not state |
+| [Formats](reference/formats.md) | What can be scanned, which formats get a perceptual hash     |
 
 Decisions are in [decisions/](decisions/), numbered and chronological.
+
+There is no release guide: photopack ships nothing that runs — no image, no
+publishable package, no provisioned platform — it is `cargo install`ed from
+source. The 30-second tour is the root README's.
 
 ## Open questions
 

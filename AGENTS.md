@@ -25,15 +25,15 @@ it; never duplicate it here.
 
 | Working on                                  | Read                            |
 | ------------------------------------------- | ------------------------------- |
-| The crates, the dependency stack, the layout | `docs/01-architecture.md`      |
-| The toolchain, the gates, what a change owes | `docs/02-developing.md`        |
-| Test layers, the count, e2e fixtures        | `docs/03-testing.md`            |
-| Schema, indexes, migrations, batching       | `docs/05-catalog.md`            |
-| Matching, confidence, the five phases       | `docs/06-deduplication.md`      |
-| Which version of a photo wins               | `docs/07-source-of-truth.md`    |
-| Which formats are scanned or hashed         | `docs/08-formats.md`            |
-| `pack`, `export`, HEIC and `sips`           | `docs/09-pack-and-export.md`    |
-| Command surface and its invariants          | `docs/10-cli.md`                |
+| The crates, the dependency stack, the layout | `docs/concepts/architecture.md`      |
+| The toolchain, the gates, what a change owes | `docs/guides/develop.md`        |
+| Test layers, the count, e2e fixtures        | `docs/guides/test.md`            |
+| Schema, indexes, migrations, batching       | `docs/concepts/catalog.md`            |
+| Matching, confidence, the five phases       | `docs/concepts/deduplication.md`      |
+| Which version of a photo wins               | `docs/concepts/source-of-truth.md`    |
+| Which formats are scanned or hashed         | `docs/reference/formats.md`            |
+| `pack`, `export`, HEIC and `sips`           | `docs/concepts/pack-and-export.md`    |
+| Command surface and its invariants          | `docs/reference/cli.md`                |
 | Why a choice was made                       | `docs/decisions/`               |
 
 ## Commands
@@ -48,5 +48,5 @@ cargo fmt --all
 ## Standing rules
 
 What a change owes — a test in the same commit, the `PHASH_VERSION` bump,
-the ban on DCT-scaled decode, a migration for a schema change, the chapter
-kept in sync — is `docs/02-developing.md` § "What a change owes".
+the ban on DCT-scaled decode, a migration for a schema change, the page
+kept in sync — is `docs/guides/develop.md` § "What a change owes".

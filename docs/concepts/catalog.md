@@ -67,7 +67,7 @@ count and the duplicate-member count from one query with three subqueries.
 The pack path lives in `config` and survives across sessions. The HEIC
 export destination is deliberately not stored — `photopack export` takes its
 path on every run. The asymmetry is the point of
-[ADR-003](decisions/003-pack-export-split-content-addressable.md): the
+[ADR-003](../decisions/003-pack-export-split-content-addressable.md): the
 archive is the one fixed place, an export is disposable output.
 
 ## Designed, not shipped

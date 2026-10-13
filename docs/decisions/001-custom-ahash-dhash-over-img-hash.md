@@ -13,7 +13,7 @@ out to matter:
 
 1. It pins `image` 0.23 internally, so the decode pipeline cannot be
    controlled (no way to forbid DCT scaling — see
-   [ADR-002](./002-full-resolution-decode-no-dct-scaling.md)).
+   [ADR-002](002-full-resolution-decode-no-dct-scaling.md)).
 2. It offers no hook to apply EXIF orientation before hashing, and iPhone
    originals store landscape pixels with a rotation tag while exports
    physically rotate and clear it — the same photo hashes to distance
@@ -53,5 +53,5 @@ hybrid decode pipeline:
 - Commit `ade7366` (2026-02-15) — "Replace img_hash with
   turbojpeg + fast_image_resize"; `eb219e3` (2026-02-15) — "Apply EXIF
   orientation before perceptual hashing"
-- The rejected-alternatives row in [crates](../01-architecture.md#rejected-alternatives); the pipeline
+- The rejected-alternatives row in [crates](../concepts/architecture.md#rejected-alternatives); the pipeline
   itself in `crates/core/src/hasher/perceptual.rs`
