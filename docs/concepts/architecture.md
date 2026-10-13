@@ -94,7 +94,7 @@ full-resolution rule that control made possible is
 
 ## Source layout
 
-```
+```text
 photopack/
 ├── Cargo.toml                      # workspace root
 ├── crates/
@@ -145,7 +145,7 @@ photopack/
 
 ## Data flow
 
-```
+```text
 sources (local folders)
     │
     ▼
