@@ -5,11 +5,11 @@ a blind spot the other two cover.
 
 ## The three signals
 
-| Signal                 | Detects                                   | Strength                                    | Limit                                    |
-| ---------------------- | ----------------------------------------- | ------------------------------------------- | ---------------------------------------- |
-| SHA-256                | The same file copied                      | Exact, and fast — hardware-accelerated on ARM | Blind to format conversion               |
-| EXIF triangulation     | The same capture (date and camera model)  | Links RAW to JPEG to HEIC reliably          | Some tools strip EXIF; scans have none   |
-| Perceptual hash        | The same visual content                   | Survives recompression, format change, small crops | Can fire on very similar photos     |
+| Signal             | Detects                                  | Strength                                           | Limit                                  |
+| ------------------ | ---------------------------------------- | -------------------------------------------------- | -------------------------------------- |
+| SHA-256            | The same file copied                     | Exact, and fast — hardware-accelerated on ARM      | Blind to format conversion             |
+| EXIF triangulation | The same capture (date and camera model) | Links RAW to JPEG to HEIC reliably                 | Some tools strip EXIF; scans have none |
+| Perceptual hash    | The same visual content                  | Survives recompression, format change, small crops | Can fire on very similar photos        |
 
 ### SHA-256
 

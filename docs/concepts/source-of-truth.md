@@ -51,10 +51,10 @@ both.
 
 ## Worked examples
 
-| Group | Files                                 | Elected    | Why                            |
-| ----- | ------------------------------------- | ---------- | ------------------------------ |
-| A     | CR2 (25 MB), JPEG (8 MB), HEIC (3 MB) | CR2        | RAW beats every other tier     |
-| B     | JPEG (12 MB), JPEG (4 MB)             | JPEG 12 MB | Same tier, larger file         |
-| C     | HEIC (5 MB), JPEG (8 MB)              | JPEG 8 MB  | JPEG tier beats HEIC tier      |
-| D     | TIFF (45 MB), DNG (30 MB)             | DNG        | RAW tier beats TIFF tier       |
-| E     | CR2 (25 MB), DNG (30 MB)              | DNG 30 MB  | Both RAW tier, larger file     |
+| Group | Files                                 | Elected    | Why                        |
+| ----- | ------------------------------------- | ---------- | -------------------------- |
+| A     | CR2 (25 MB), JPEG (8 MB), HEIC (3 MB) | CR2        | RAW beats every other tier |
+| B     | JPEG (12 MB), JPEG (4 MB)             | JPEG 12 MB | Same tier, larger file     |
+| C     | HEIC (5 MB), JPEG (8 MB)              | JPEG 8 MB  | JPEG tier beats HEIC tier  |
+| D     | TIFF (45 MB), DNG (30 MB)             | DNG        | RAW tier beats TIFF tier   |
+| E     | CR2 (25 MB), DNG (30 MB)              | DNG 30 MB  | Both RAW tier, larger file |

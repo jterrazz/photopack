@@ -9,11 +9,11 @@ public `Vault` API.
 388 tests across the workspace, measured on 2026-09-02 with
 `cargo test --workspace` on macOS.
 
-| Where                   | Count | Kind                                    |
-| ----------------------- | ----- | --------------------------------------- |
-| `photopack-core`, unit  | 238   | Colocated in the source modules         |
-| `photopack-cli`, unit   | 28    | Dashboard logic                         |
-| `photopack-core`, e2e   | 122   | `crates/core/tests/vault_e2e.rs`         |
+| Where                  | Count | Kind                             |
+| ---------------------- | ----- | -------------------------------- |
+| `photopack-core`, unit | 238   | Colocated in the source modules  |
+| `photopack-cli`, unit  | 28    | Dashboard logic                  |
+| `photopack-core`, e2e  | 122   | `crates/core/tests/vault_e2e.rs` |
 
 macOS-only HEIC tests are gated with `#[cfg(target_os = "macos")]`, so a
 Linux run reports fewer and that is expected, not a regression.

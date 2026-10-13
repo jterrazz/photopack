@@ -6,27 +6,27 @@ positioned — is not here.
 
 ## Guides
 
-| Page                            | Holds                                                           |
-| ------------------------------- | --------------------------------------------------------------- |
-| [Develop](guides/develop.md)    | The toolchain, the gates, which crate a change belongs in, what it owes |
-| [Test](guides/test.md)          | Where tests live, what they pin, how e2e fixtures are made      |
+| Page                         | Holds                                                                   |
+| ---------------------------- | ----------------------------------------------------------------------- |
+| [Develop](guides/develop.md) | The toolchain, the gates, which crate a change belongs in, what it owes |
+| [Test](guides/test.md)       | Where tests live, what they pin, how e2e fixtures are made              |
 
 ## Concepts
 
-| Page                                          | Holds                                                                       |
-| --------------------------------------------- | --------------------------------------------------------------------------- |
-| [Architecture](concepts/architecture.md)      | The two crates, the dependency stack, the source layout, the standing rules |
-| [Catalog](concepts/catalog.md)                | The SQLite catalog: schema, indexes, migrations, batching                   |
-| [Deduplication](concepts/deduplication.md)    | The three signals, the confidence levels, the five-phase pipeline           |
-| [Source of truth](concepts/source-of-truth.md) | How a duplicate group elects its best version                              |
-| [Pack and export](concepts/pack-and-export.md) | The lossless archive, and the compressed HEIC library                      |
+| Page                                           | Holds                                                                       |
+| ---------------------------------------------- | --------------------------------------------------------------------------- |
+| [Architecture](concepts/architecture.md)       | The two crates, the dependency stack, the source layout, the standing rules |
+| [Catalog](concepts/catalog.md)                 | The SQLite catalog: schema, indexes, migrations, batching                   |
+| [Deduplication](concepts/deduplication.md)     | The three signals, the confidence levels, the five-phase pipeline           |
+| [Source of truth](concepts/source-of-truth.md) | How a duplicate group elects its best version                               |
+| [Pack and export](concepts/pack-and-export.md) | The lossless archive, and the compressed HEIC library                       |
 
 ## Reference
 
-| Page                          | Holds                                                          |
-| ----------------------------- | -------------------------------------------------------------- |
-| [CLI](reference/cli.md)       | The command families and the invariants `--help` does not state |
-| [Formats](reference/formats.md) | What can be scanned, which formats get a perceptual hash     |
+| Page                            | Holds                                                           |
+| ------------------------------- | --------------------------------------------------------------- |
+| [CLI](reference/cli.md)         | The command families and the invariants `--help` does not state |
+| [Formats](reference/formats.md) | What can be scanned, which formats get a perceptual hash        |
 
 Decisions are in [decisions/](decisions/), numbered and chronological.
 

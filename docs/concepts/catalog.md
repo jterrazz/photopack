@@ -20,23 +20,23 @@ be matched against a photo in another.
 
 ## Tables
 
-| Table              | One row per                                                                      |
-| ------------------ | -------------------------------------------------------------------------------- |
+| Table              | One row per                                                                        |
+| ------------------ | ---------------------------------------------------------------------------------- |
 | `photos`           | Indexed file: path, size, mtime, format, sha256, phash, dhash, EXIF fields, source |
-| `sources`          | Registered scan directory, with its last-scanned timestamp                       |
-| `duplicate_groups` | Group, with its source-of-truth photo and its confidence level                    |
-| `group_members`    | Membership link between a group and a photo                                       |
-| `config`           | Setting: `vault_path`, `phash_version`, `schema_version`                          |
+| `sources`          | Registered scan directory, with its last-scanned timestamp                         |
+| `duplicate_groups` | Group, with its source-of-truth photo and its confidence level                     |
+| `group_members`    | Membership link between a group and a photo                                        |
+| `config`           | Setting: `vault_path`, `phash_version`, `schema_version`                           |
 
 ## Indexes
 
-| Index                      | Serves                                            |
-| -------------------------- | ------------------------------------------------- |
-| `idx_photos_sha256`        | Exact-duplicate lookup in phase 1                 |
-| `idx_photos_source`        | Per-source queries                                |
-| `idx_photos_path`          | Path lookup during an incremental scan            |
-| `idx_photos_source_mtime`  | The batch mtime check that drives incremental scan |
-| `idx_group_members_photo`  | Photo-to-group joins                              |
+| Index                     | Serves                                             |
+| ------------------------- | -------------------------------------------------- |
+| `idx_photos_sha256`       | Exact-duplicate lookup in phase 1                  |
+| `idx_photos_source`       | Per-source queries                                 |
+| `idx_photos_path`         | Path lookup during an incremental scan             |
+| `idx_photos_source_mtime` | The batch mtime check that drives incremental scan |
+| `idx_group_members_photo` | Photo-to-group joins                               |
 
 ## Schema versioning
 

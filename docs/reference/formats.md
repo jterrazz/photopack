@@ -4,11 +4,11 @@ Which files the scanner picks up, and which of them get a perceptual hash.
 
 ## Scan and analysis
 
-| Category | Formats                                | Perceptual hash                |
-| -------- | -------------------------------------- | ------------------------------ |
-| RAW      | CR2, CR3, NEF, ARW, ORF, RAF, RW2, DNG | No — SHA-256 and EXIF only     |
-| Lossless | TIFF, PNG                              | Yes                            |
-| Lossy    | JPEG, HEIC, WebP                       | JPEG and WebP yes, HEIC no     |
+| Category | Formats                                | Perceptual hash            |
+| -------- | -------------------------------------- | -------------------------- |
+| RAW      | CR2, CR3, NEF, ARW, ORF, RAF, RW2, DNG | No — SHA-256 and EXIF only |
+| Lossless | TIFF, PNG                              | Yes                        |
+| Lossy    | JPEG, HEIC, WebP                       | JPEG and WebP yes, HEIC no |
 
 `PhotoFormat::supports_perceptual_hash()` is the gate. HEIC and RAW are
 excluded from it because their decoders hang on some files; those formats
@@ -20,10 +20,10 @@ are [Deduplication](../concepts/deduplication.md)'s.
 
 ## Export
 
-| Output              | Command            | What it produces                                                       |
-| ------------------- | ------------------ | ---------------------------------------------------------------------- |
+| Output               | Command            | What it produces                                                            |
+| -------------------- | ------------------ | --------------------------------------------------------------------------- |
 | Original, unmodified | `photopack pack`   | Byte-for-byte copy in content-addressable layout `{hash[..2]}/{hash}.{ext}` |
-| HEIC (macOS)        | `photopack export` | `sips` conversion into `YYYY/MM/DD/`, 2-3x smaller than JPEG           |
+| HEIC (macOS)         | `photopack export` | `sips` conversion into `YYYY/MM/DD/`, 2-3x smaller than JPEG                |
 
 ## Sources
 

@@ -23,18 +23,18 @@ restate it.
 The corpus is `docs/`, mapped by [docs/README.md](docs/README.md). Link into
 it; never duplicate it here.
 
-| Working on                                  | Read                            |
-| ------------------------------------------- | ------------------------------- |
-| The crates, the dependency stack, the layout | `docs/concepts/architecture.md`      |
-| The toolchain, the gates, what a change owes | `docs/guides/develop.md`        |
-| Test layers, the count, e2e fixtures        | `docs/guides/test.md`            |
-| Schema, indexes, migrations, batching       | `docs/concepts/catalog.md`            |
-| Matching, confidence, the five phases       | `docs/concepts/deduplication.md`      |
-| Which version of a photo wins               | `docs/concepts/source-of-truth.md`    |
-| Which formats are scanned or hashed         | `docs/reference/formats.md`            |
-| `pack`, `export`, HEIC and `sips`           | `docs/concepts/pack-and-export.md`    |
-| Command surface and its invariants          | `docs/reference/cli.md`                |
-| Why a choice was made                       | `docs/decisions/`               |
+| Working on                                   | Read                               |
+| -------------------------------------------- | ---------------------------------- |
+| The crates, the dependency stack, the layout | `docs/concepts/architecture.md`    |
+| The toolchain, the gates, what a change owes | `docs/guides/develop.md`           |
+| Test layers, the count, e2e fixtures         | `docs/guides/test.md`              |
+| Schema, indexes, migrations, batching        | `docs/concepts/catalog.md`         |
+| Matching, confidence, the five phases        | `docs/concepts/deduplication.md`   |
+| Which version of a photo wins                | `docs/concepts/source-of-truth.md` |
+| Which formats are scanned or hashed          | `docs/reference/formats.md`        |
+| `pack`, `export`, HEIC and `sips`            | `docs/concepts/pack-and-export.md` |
+| Command surface and its invariants           | `docs/reference/cli.md`            |
+| Why a choice was made                        | `docs/decisions/`                  |
 
 ## Commands
 

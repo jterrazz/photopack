@@ -29,23 +29,23 @@ the core compiles on Linux, macOS and Windows without change.
 
 ### The stack
 
-| Need               | Crate                     | Note                                                          |
-| ------------------ | ------------------------- | ------------------------------------------------------------- |
-| CLI parsing        | `clap` (derive)           | Derive-based arguments and subcommands                        |
-| Progress bars      | `indicatif`               | Scan and export progress                                      |
-| Terminal tables    | `comfy-table`             | The dashboard's box-drawing tables                            |
-| Catalog database   | `rusqlite` (bundled)      | SQLite in WAL mode, bundled so there is no system dependency  |
-| Image decoding     | `image` 0.25              | PNG, TIFF, WebP, and the JPEG fallback                        |
-| JPEG decoding      | `turbojpeg` 1.4           | libjpeg-turbo, optional default feature                       |
-| Image resize       | `fast_image_resize` 6     | SIMD resize for the 9×8 perceptual target                     |
-| Perceptual hashing | none — hand-rolled        | aHash and dHash computed in-repo, [ADR-001](../decisions/001-custom-ahash-dhash-over-img-hash.md) |
-| SHA-256            | `sha2` with `sha2-asm`    | Hardware-accelerated on ARM                                   |
-| EXIF               | `kamadak-exif`            | Date, camera, GPS, dimensions                                 |
-| Parallelism        | `rayon`                   | Scanning, hashing, copying, conversion                        |
-| Dates              | `chrono`                  | The `YYYY/MM/DD` export layout                                |
-| Errors             | `thiserror` / `anyhow`    | Core / CLI                                                    |
-| HEIC encoding      | macOS `sips`, a system tool | Invoked through `std::process::Command`, no dependency      |
-| Directory walk     | `walkdir`                 | Recursive source traversal                                    |
+| Need               | Crate                       | Note                                                                                              |
+| ------------------ | --------------------------- | ------------------------------------------------------------------------------------------------- |
+| CLI parsing        | `clap` (derive)             | Derive-based arguments and subcommands                                                            |
+| Progress bars      | `indicatif`                 | Scan and export progress                                                                          |
+| Terminal tables    | `comfy-table`               | The dashboard's box-drawing tables                                                                |
+| Catalog database   | `rusqlite` (bundled)        | SQLite in WAL mode, bundled so there is no system dependency                                      |
+| Image decoding     | `image` 0.25                | PNG, TIFF, WebP, and the JPEG fallback                                                            |
+| JPEG decoding      | `turbojpeg` 1.4             | libjpeg-turbo, optional default feature                                                           |
+| Image resize       | `fast_image_resize` 6       | SIMD resize for the 9×8 perceptual target                                                         |
+| Perceptual hashing | none — hand-rolled          | aHash and dHash computed in-repo, [ADR-001](../decisions/001-custom-ahash-dhash-over-img-hash.md) |
+| SHA-256            | `sha2` with `sha2-asm`      | Hardware-accelerated on ARM                                                                       |
+| EXIF               | `kamadak-exif`              | Date, camera, GPS, dimensions                                                                     |
+| Parallelism        | `rayon`                     | Scanning, hashing, copying, conversion                                                            |
+| Dates              | `chrono`                    | The `YYYY/MM/DD` export layout                                                                    |
+| Errors             | `thiserror` / `anyhow`      | Core / CLI                                                                                        |
+| HEIC encoding      | macOS `sips`, a system tool | Invoked through `std::process::Command`, no dependency                                            |
+| Directory walk     | `walkdir`                   | Recursive source traversal                                                                        |
 
 ### Hardware acceleration
 
@@ -62,16 +62,16 @@ the core compiles on Linux, macOS and Windows without change.
 
 ### Rejected alternatives
 
-| Component       | Chosen          | Rejected               | Why                                                                     |
-| --------------- | --------------- | ----------------------- | ----------------------------------------------------------------------- |
-| Language        | Rust            | Go                     | No native FFI to Apple frameworks, and GC pauses under image processing |
-| Language        | Rust            | C++                    | Less safe, and harder dependency management                             |
-| Database        | SQLite          | PostgreSQL             | Needs a server; not portable for a desktop tool                         |
-| Database        | SQLite          | Flat JSON files        | Too slow to query thousands of entries                                  |
-| Image library   | `image`         | ImageMagick bindings   | Heavy, and awkward to compile across platforms                          |
-| Perceptual hash | hand-rolled     | `img_hash`             | Pins `image` 0.23, so neither the decode path nor EXIF orientation can be controlled |
-| EXIF            | `kamadak-exif`  | `rexif`                | Narrower format support                                                 |
-| HEIC encoding   | `sips`          | `libheif-rs`           | `sips` costs no dependency and reaches the hardware encoder             |
+| Component       | Chosen         | Rejected             | Why                                                                                  |
+| --------------- | -------------- | -------------------- | ------------------------------------------------------------------------------------ |
+| Language        | Rust           | Go                   | No native FFI to Apple frameworks, and GC pauses under image processing              |
+| Language        | Rust           | C++                  | Less safe, and harder dependency management                                          |
+| Database        | SQLite         | PostgreSQL           | Needs a server; not portable for a desktop tool                                      |
+| Database        | SQLite         | Flat JSON files      | Too slow to query thousands of entries                                               |
+| Image library   | `image`        | ImageMagick bindings | Heavy, and awkward to compile across platforms                                       |
+| Perceptual hash | hand-rolled    | `img_hash`           | Pins `image` 0.23, so neither the decode path nor EXIF orientation can be controlled |
+| EXIF            | `kamadak-exif` | `rexif`              | Narrower format support                                                              |
+| HEIC encoding   | `sips`         | `libheif-rs`         | `sips` costs no dependency and reaches the hardware encoder                          |
 
 The perceptual-hash row is two recorded decisions: replacing `img_hash` is
 [ADR-001](../decisions/001-custom-ahash-dhash-over-img-hash.md), and the
@@ -132,14 +132,14 @@ photopack/
 
 ## What the engine does
 
-| Step   | What happens                                                              |
-| ------ | ------------------------------------------------------------------------- |
-| Scan   | Walk every registered source folder and index each photo found            |
-| Hash   | SHA-256 for exact identity, aHash and dHash for visual identity           |
-| Match  | Combine hash, EXIF and perceptual signals into duplicate groups           |
-| Rank   | Elect one source of truth per group                                       |
-| Pack   | Copy the elected originals, unmodified, into a content-addressable store  |
-| Export | Encode the deduplicated library as HEIC (macOS)                           |
+| Step   | What happens                                                             |
+| ------ | ------------------------------------------------------------------------ |
+| Scan   | Walk every registered source folder and index each photo found           |
+| Hash   | SHA-256 for exact identity, aHash and dHash for visual identity          |
+| Match  | Combine hash, EXIF and perceptual signals into duplicate groups          |
+| Rank   | Elect one source of truth per group                                      |
+| Pack   | Copy the elected originals, unmodified, into a content-addressable store |
+| Export | Encode the deduplicated library as HEIC (macOS)                          |
 
 `verify` and `prune` are designed and not shipped.
 

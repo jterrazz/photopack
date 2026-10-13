@@ -6,11 +6,11 @@ families and the invariants help does not state.
 
 ## Command families
 
-| Family     | Commands                          | Role                                            |
-| ---------- | --------------------------------- | ----------------------------------------------- |
-| Sources    | `add <path>`, `rm <path>`, `scan` | Register folders and index their photos         |
-| Inspection | `status`, `ls`, `ls --dupes [id]` | Dashboard, files table, duplicate groups        |
-| Pack       | `pack [<path>]`                   | Lossless content-addressable archive            |
+| Family     | Commands                          | Role                                               |
+| ---------- | --------------------------------- | -------------------------------------------------- |
+| Sources    | `add <path>`, `rm <path>`, `scan` | Register folders and index their photos            |
+| Inspection | `status`, `ls`, `ls --dupes [id]` | Dashboard, files table, duplicate groups           |
+| Pack       | `pack [<path>]`                   | Lossless content-addressable archive               |
 | Export     | `export <path> [--quality N]`     | Compressed HEIC library, macOS, default quality 85 |
 
 Every command accepts `--catalog <path>`; without it the catalog is

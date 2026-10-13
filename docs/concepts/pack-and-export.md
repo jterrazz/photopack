@@ -75,9 +75,9 @@ The cost is the platform. On anything but macOS, `photopack export` returns
 
 `--quality` takes 0 to 100 and defaults to 85.
 
-| Quality | Size against JPEG | Visible difference             | Use                 |
-| ------- | ----------------- | ------------------------------ | ------------------- |
-| 95      | ~40% smaller      | None                           | Archival            |
-| 85      | ~60% smaller      | Effectively none               | The default         |
-| 75      | ~70% smaller      | Barely perceptible             | Maximum savings     |
-| 50      | ~80% smaller      | Noticeable on close inspection | Not recommended     |
+| Quality | Size against JPEG | Visible difference             | Use             |
+| ------- | ----------------- | ------------------------------ | --------------- |
+| 95      | ~40% smaller      | None                           | Archival        |
+| 85      | ~60% smaller      | Effectively none               | The default     |
+| 75      | ~70% smaller      | Barely perceptible             | Maximum savings |
+| 50      | ~80% smaller      | Noticeable on close inspection | Not recommended |
