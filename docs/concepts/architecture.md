@@ -103,6 +103,7 @@ photopack/
 │   │   │   ├── lib.rs              # the Vault API, PHASH_VERSION
 │   │   │   ├── domain.rs           # PhotoFile, PhotoFormat, DuplicateGroup, Confidence, ExifData
 │   │   │   ├── error.rs            # error types (thiserror)
+
 │   │   │   ├── catalog/            # SQLite catalog (rusqlite, WAL)
 │   │   │   │   ├── mod.rs          # CRUD, phash invalidation, mtime reset
 │   │   │   │   └── schema.rs       # tables, indexes, migrations
@@ -113,6 +114,7 @@ photopack/
 │   │   │   │   ├── mod.rs          # streaming SHA-256 (sha2 + asm)
 │   │   │   │   └── perceptual.rs   # aHash and dHash
 │   │   │   ├── exif.rs             # EXIF extraction (kamadak-exif)
+
 │   │   │   ├── matching/
 │   │   │   │   ├── mod.rs          # the five phases, BK-tree, merge
 │   │   │   │   └── confidence.rs   # Hamming distance thresholds
@@ -153,6 +155,7 @@ sources (local folders)
     │
     ▼
   match    exact → EXIF filter → perceptual (dual-hash, BK-tree) → merge → EXIF orphan sweep
+
     │
     ▼
   rank     format tier, then size, then mtime

@@ -23,11 +23,14 @@ root — `.cargo/config.toml`. `cargo test` proves a change; it is
 
 This repository carries no `Makefile` and no CI workflow (no `.github/`
 directory): `cargo build`, `cargo clippy`, `cargo fmt --check` and
-`cargo test` are run by hand, and a reviewer is the gate. The estate-wide
-docs layout is checked the same way, from the repository root:
+`cargo test` are run by hand, and a reviewer is the gate. What the cargo
+tools do not judge — the manual's layout, the Markdown, the names and the
+secrets — is the estate's check. This repository declares itself content
+in `jterrazz.config.ts` (`export default { kind: 'content' };`), keeps no
+`package.json`, and runs it from the repository root:
 
 ```bash
-npx --yes @jterrazz/typescript docs-layout .
+npx --yes --package=@jterrazz/typescript -- typescript check
 ```
 
 ## Where a change goes
