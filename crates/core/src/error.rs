@@ -35,7 +35,7 @@ pub enum Error {
     #[error("unsupported file format: {}", .0.display())]
     UnsupportedFormat(PathBuf),
 
-    #[error("vault path not configured — run `photopack pack <path>` first")]
+    #[error("vault path not configured; run `photopack pack <path>` first")]
     VaultPathNotSet,
 
     #[error("vault path does not exist: {}", .0.display())]
@@ -47,10 +47,10 @@ pub enum Error {
     #[error("failed to convert {}: {message}", .path.display())]
     ConversionFailed { path: PathBuf, message: String },
 
-    #[error("sips command not available — this feature requires macOS")]
+    #[error("sips command not available: this feature requires macOS")]
     SipsNotAvailable,
 
-    #[error("catalog version {db} is newer than supported version {code} — upgrade photopack")]
+    #[error("catalog version {db} is newer than supported version {code}; upgrade photopack")]
     SchemaTooNew { db: i64, code: i64 },
 }
 

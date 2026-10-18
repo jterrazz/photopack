@@ -6,7 +6,7 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 use photopack_core::Vault;
 
-/// Photopack — pack your photo library tight
+/// Photopack: pack your photo library tight
 #[derive(Parser)]
 #[command(name = "photopack", version, about)]
 struct Cli {
