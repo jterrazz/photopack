@@ -1,4 +1,4 @@
-# Agent brief — photopack
+# Agent brief: photopack
 
 A Rust workspace that deduplicates a photo library across formats, elects
 the best version of each photo, and writes it out twice: a lossless archive
@@ -12,7 +12,7 @@ restate it.
   CLI.
 - One entry point. Everything public goes through the `Vault` struct in
   `crates/core/src/lib.rs`.
-- Three signals decide identity — SHA-256, EXIF, perceptual hash — and five
+- Three signals decide identity (SHA-256, EXIF, perceptual hash), and five
   ordered phases combine them. A change to matching is a change to that
   pipeline, not to a heuristic somewhere.
 - The catalog is the state. A single SQLite file, versioned and migrated;
@@ -47,6 +47,6 @@ cargo fmt --all
 
 ## Standing rules
 
-What a change owes — a test in the same commit, the `PHASH_VERSION` bump,
+What a change owes (a test in the same commit, the `PHASH_VERSION` bump,
 the ban on DCT-scaled decode, a migration for a schema change, the page
-kept in sync — is `docs/guides/develop.md` § "What a change owes".
+kept in sync) is `docs/guides/develop.md` § "What a change owes".

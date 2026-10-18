@@ -7,7 +7,7 @@ a blind spot the other two cover.
 
 | Signal             | Detects                                  | Strength                                           | Limit                                  |
 | ------------------ | ---------------------------------------- | -------------------------------------------------- | -------------------------------------- |
-| SHA-256            | The same file copied                     | Exact, and fast — hardware-accelerated on ARM      | Blind to format conversion             |
+| SHA-256            | The same file copied                     | Exact, and fast (hardware-accelerated on ARM)      | Blind to format conversion             |
 | EXIF triangulation | The same capture (date and camera model) | Links RAW to JPEG to HEIC reliably                 | Some tools strip EXIF; scans have none |
 | Perceptual hash    | The same visual content                  | Survives recompression, format change, small crops | Can fire on very similar photos        |
 
@@ -20,7 +20,7 @@ its JPEG export share nothing here.
 
 ### EXIF triangulation
 
-Capture date and time — with sub-second precision when the file carries it —
+Capture date and time (with sub-second precision when the file carries it),
 plus camera make and model. A match on both is strong evidence that a RAW, a
 JPEG and a HEIC came from one shutter press.
 
@@ -33,8 +33,8 @@ pixels and is better at composition.
 
 Matching requires dual-hash consensus: both must fall within threshold. The
 two algorithms are sensitive to different features, so demanding both cuts
-false positives sharply. When only one hash exists — a cross-format pair
-where the HEIC or RAW side has none — the single available hash must clear
+false positives sharply. When only one hash exists (a cross-format pair
+where the HEIC or RAW side has none), the single available hash must clear
 the stricter High threshold instead.
 
 Hamming distance is the measure: the count of differing bits between two
@@ -47,7 +47,7 @@ Hand-rolled, replacing `img_hash`
 
 - JPEG goes through `turbojpeg`, which decodes directly to grayscale
   (GRAY, one byte per pixel, chroma skipped entirely). Decoding is
-  full-resolution and must stay so — DCT-scaled intermediates of an original
+  full-resolution and must stay so: DCT-scaled intermediates of an original
   and its recompression diverge past the threshold
   ([ADR-002](../decisions/002-full-resolution-decode-no-dct-scaling.md)).
 - PNG, TIFF and WebP go through the `image` crate to RGB, resize to 9×8,
@@ -77,23 +77,23 @@ distance 0 to 2, and distinct photos at 3 or more.
 
 ## The five phases
 
-### Phase 1 — exact matches
+### Phase 1: exact matches
 
 Group by SHA-256. Byte-identical files, confidence Certain.
 
-### Phase 2 — EXIF triangulation, visually filtered
+### Phase 2: EXIF triangulation, visually filtered
 
 Cluster all photos, grouped or not, by EXIF signature (date plus camera
 model). Perceptual hashes then act as a strict filter at the near-certain
 threshold of 2 bits: a member whose hash fails pairwise validation is
 removed, which is how burst and sequential shots from one camera are thrown
-out. Members with no hash at all — HEIC and RAW — are kept, because EXIF is
+out. Members with no hash at all (HEIC and RAW) are kept, because EXIF is
 the best signal they have.
 
 Confidence is High when visual validation passed, near-certain when the
 group rests on EXIF alone. Overlap with phase 1 groups is left to phase 4.
 
-### Phase 3 — perceptual similarity
+### Phase 3: perceptual similarity
 
 Compare each ungrouped photo against all photos, including already-grouped
 ones, so a cross-format variant can still join a group formed in phase 1.
@@ -107,17 +107,17 @@ frames differ by seconds and can still hash identically at 9×8.
 
 Confidence ranges from Probable to near-certain with the distance.
 
-### Phase 4 — transitive merge
+### Phase 4: transitive merge
 
 Overlapping groups merge only after cross-group visual validation: at least
 one pair of exclusive members, one from each side, must be perceptually
 close. Without it a bridge photo chains unrelated groups into one cascading
 false merge. The merged group takes the lowest confidence of the two.
 
-### Phase 5 — EXIF orphan sweep
+### Phase 5: EXIF orphan sweep
 
 After the merge, an ungrouped photo with no perceptual hash is attached to a
-group when it shares an EXIF key — date plus camera — with one of its
+group when it shares an EXIF key (date plus camera) with one of its
 members.
 
 This closes one specific hole. Phase 2 forms an EXIF group holding both

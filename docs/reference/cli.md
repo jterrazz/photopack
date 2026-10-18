@@ -1,6 +1,6 @@
 # CLI
 
-One binary, `photopack`, with a flat command set — no nested subcommands.
+One binary, `photopack`, with a flat command set and no nested subcommands.
 Flags and help text belong to `photopack --help`; this page carries the
 families and the invariants help does not state.
 
@@ -19,7 +19,7 @@ Every command accepts `--catalog <path>`; without it the catalog is
 ## Invariants
 
 - Sources are never touched. `scan` reads, and `rm` removes only catalog
-  metadata — the source's photos, plus any group left empty or without a
+  metadata: the source's photos, plus any group left empty or without a
   source of truth. A file on disk is never modified or deleted.
 - `add` registers, `scan` indexes. Adding a source does not scan it. `scan`
   walks every registered source, hashes, runs the
@@ -33,7 +33,7 @@ Every command accepts `--catalog <path>`; without it the catalog is
   the source of truth first and blank rows between groups. `--dupes` lists
   the groups, `--dupes <id>` details one and marks its elected version.
 - `pack` is the permanent archive, `export` is disposable output, and their
-  asymmetry is deliberate — [Pack and export](../concepts/pack-and-export.md)
+  asymmetry is deliberate; [Pack and export](../concepts/pack-and-export.md)
   carries both.
 
 ## Dashboard
@@ -46,7 +46,7 @@ destination.
 `photopack ls` prints the files table itself. Tables are drawn with
 `comfy-table`.
 
-The logic behind the dashboard is extracted from the printing —
+The logic behind the dashboard is extracted from the printing:
 `StatusData`, `compute_aggregates`, `compute_source_stats`,
 `sort_photos_for_display` and their neighbours are plain functions, which is
 what lets them be unit-tested without capturing stdout.

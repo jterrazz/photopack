@@ -8,7 +8,7 @@ and a thin binary that exposes it.
 `photopack-core` is the library, and it carries all the business logic: the
 SQLite catalog, the five-phase duplicate detection, the BK-tree used for
 perceptual matching, source-of-truth election, pack sync, and HEIC export.
-It is portable — the one platform-specific path, HEIC conversion through
+It is portable: the one platform-specific path, HEIC conversion through
 macOS `sips`, sits behind a runtime check.
 
 `photopack-cli` is the binary named `photopack`. It parses arguments with
@@ -24,7 +24,7 @@ Both are open source (MIT / Apache 2.0).
 Scanning thousands of photos means SHA-256 and perceptual hashing in
 parallel, which `rayon` makes ordinary. Memory safety without a garbage
 collector matters when large image buffers move through the pipeline. The
-CLI ecosystem — `clap`, `rusqlite`, `image` — covers everything needed, and
+CLI ecosystem (`clap`, `rusqlite`, `image`) covers everything needed, and
 the core compiles on Linux, macOS and Windows without change.
 
 ### The stack
@@ -38,7 +38,7 @@ the core compiles on Linux, macOS and Windows without change.
 | Image decoding     | `image` 0.25                | PNG, TIFF, WebP, and the JPEG fallback                                                            |
 | JPEG decoding      | `turbojpeg` 1.4             | libjpeg-turbo, optional default feature                                                           |
 | Image resize       | `fast_image_resize` 6       | SIMD resize for the 9×8 perceptual target                                                         |
-| Perceptual hashing | none — hand-rolled          | aHash and dHash computed in-repo, [ADR-001](../decisions/001-custom-ahash-dhash-over-img-hash.md) |
+| Perceptual hashing | none, hand-rolled           | aHash and dHash computed in-repo, [ADR-001](../decisions/001-custom-ahash-dhash-over-img-hash.md) |
 | SHA-256            | `sha2` with `sha2-asm`      | Hardware-accelerated on ARM                                                                       |
 | EXIF               | `kamadak-exif`              | Date, camera, GPS, dimensions                                                                     |
 | Parallelism        | `rayon`                     | Scanning, hashing, copying, conversion                                                            |
@@ -49,7 +49,7 @@ the core compiles on Linux, macOS and Windows without change.
 
 ### Hardware acceleration
 
-- SHA-256 uses ARM Crypto Extensions through `sha2-asm` — roughly 3 to 5
+- SHA-256 uses ARM Crypto Extensions through `sha2-asm`, roughly 3 to 5
   times faster on Apple Silicon.
 - The perceptual resize uses SSE4.1 or AVX2 on x86 and NEON on ARM, through
   `fast_image_resize`.
@@ -81,7 +81,7 @@ full-resolution rule that control made possible is
 ## Standing rules
 
 - Every public entry point goes through the `Vault` struct in
-  `crates/core/src/lib.rs`. Callers — the CLI, the tests, a future FFI —
+  `crates/core/src/lib.rs`. Callers (the CLI, the tests, a future FFI)
   see that surface and nothing else.
 - Errors are `thiserror` in the core and `anyhow` in the CLI.
 - Rust 2021 edition.
@@ -89,7 +89,7 @@ full-resolution rule that control made possible is
   `rayon` parallel sections: collect in parallel, then write on one thread.
 - Scanning is read-only. Nothing in the pipeline modifies or deletes a
   source file; the catalog is the only thing written.
-- Scan, pack and export are all incremental — each skips what has not
+- Scan, pack and export are all incremental: each skips what has not
   changed.
 
 ## Source layout
@@ -180,7 +180,7 @@ The pages behind each step: [Deduplication](deduplication.md),
   SIMD resize, so a hash never pays for a full colour decode.
 - Bulk photo upserts and group replacement each run in one SQLite
   transaction.
-- Perceptual matching walks a BK-tree — O(n log n) instead of the O(n²) of
+- Perceptual matching walks a BK-tree, O(n log n) instead of the O(n²) of
   a brute-force sweep.
 - SHA-256 streams through a 64 KB buffer, so memory is O(64 KB) rather than
   O(file size).
@@ -193,7 +193,7 @@ The pages behind each step: [Deduplication](deduplication.md),
 ## What is not in this repository
 
 The native macOS app links a `photopack-ffi` staticlib that the workspace
-does not declare — it holds `crates/core` and `crates/cli` only. Landing
+does not declare; it holds `crates/core` and `crates/cli` only. Landing
 that crate here is the open gap, and until it does the app cannot be linked.
 
 Platform adapter crates (PhotoKit on Apple, Windows.Storage and WIC, a

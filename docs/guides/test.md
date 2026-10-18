@@ -35,9 +35,9 @@ document mirrors it, because a mirrored listing goes stale within a week.
   repeated migrate. Structure pinning of tables, indexes, columns and the
   SQL snapshot. Foreign-key enforcement. Data surviving close and reopen.
   All of it for the catalog and for the pack manifest alike.
-- No false positives. Structurally different photos — gradient against
-  checkerboard against stripes, varying resolutions, colour-shifted variants
-  — are never grouped. This is the regression class the e2e suite is built
+- No false positives. Structurally different photos (gradient against
+  checkerboard against stripes, varying resolutions, colour-shifted variants)
+  are never grouped. This is the regression class the e2e suite is built
   around.
 - The matching safeguards, each as a named case rather than incidental
   behaviour: dual-hash consensus, the near-certain EXIF threshold of 2 bits,
@@ -51,7 +51,7 @@ document mirrors it, because a mirrored listing goes stale within a week.
 
 No binary fixture ships with the suite. Images are generated with the
 `image` crate into `tempfile` directories, using structurally distinct
-patterns so their perceptual hashes stay apart — colour-only differences are
+patterns so their perceptual hashes stay apart. Colour-only differences are
 not enough, and a test that relies on them will pass for the wrong reason.
 
 Cross-format cases use `create_file_with_jpeg_bytes()`, which writes JPEG
@@ -67,5 +67,5 @@ cargo test --workspace        # everything
 cargo test -p photopack-core  # core unit and e2e
 ```
 
-The lint and format gates are not testing — they are
+The lint and format gates are not testing; they are
 [Developing](develop.md)'s.

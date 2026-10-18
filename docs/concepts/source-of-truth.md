@@ -1,7 +1,7 @@
 # Source of truth
 
 Every duplicate group elects one member as the version that represents the
-photo — the highest-quality original among them.
+photo: the highest-quality original among them.
 
 ## Format hierarchy
 

@@ -6,7 +6,7 @@ Which files the scanner picks up, and which of them get a perceptual hash.
 
 | Category | Formats                                | Perceptual hash            |
 | -------- | -------------------------------------- | -------------------------- |
-| RAW      | CR2, CR3, NEF, ARW, ORF, RAF, RW2, DNG | No — SHA-256 and EXIF only |
+| RAW      | CR2, CR3, NEF, ARW, ORF, RAF, RW2, DNG | No, SHA-256 and EXIF only  |
 | Lossless | TIFF, PNG                              | Yes                        |
 | Lossy    | JPEG, HEIC, WebP                       | JPEG and WebP yes, HEIC no |
 

@@ -1,8 +1,8 @@
 # The photopack manual
 
 How the engine works and how it is built, one subject per page. The product
-knowledge above it — why Photopack exists, who it is for, how it is
-positioned — is not here.
+knowledge above it (why Photopack exists, who it is for, how it is
+positioned) is not here.
 
 ## Guides
 
@@ -30,8 +30,8 @@ positioned — is not here.
 
 Decisions are in [decisions/](decisions/), numbered and chronological.
 
-There is no release guide: photopack ships nothing that runs — no image, no
-publishable package, no provisioned platform — it is `cargo install`ed from
+There is no release guide. Photopack ships nothing that runs (no image, no
+publishable package, no provisioned platform); it is `cargo install`ed from
 source. The 30-second tour is the root README's.
 
 ## Open questions
@@ -53,5 +53,5 @@ list and not a hunt.
 - How much of the core can realistically compile to WASM? File I/O and
   SQLite are the obstacles; `turbojpeg` is already gated behind a default
   feature for this.
-- How many photos should a quality preview show before a full export — a
+- How many photos should a quality preview show before a full export: a
   random sample, or the worst-case SSIM?

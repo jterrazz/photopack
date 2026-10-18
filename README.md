@@ -6,8 +6,8 @@ archive.
 
 Your photos are a mess. The same shot is saved as an iPhone HEIC, a
 Lightroom JPEG and a RAW backup, with copies in iCloud, on a USB drive and
-in `~/old-photos`. After a few years, 30 to 50% of the library is redundant
-— and you are paying to store it.
+in `~/old-photos`. After a few years, 30 to 50% of the library is redundant,
+and you are paying to store it.
 
 photopack scans every source you point it at, finds the duplicates that
 byte-matching misses, elects the highest-quality version, and packs those
@@ -38,7 +38,7 @@ JPEG, HEIC, WebP.
 
 ## Documentation
 
-The manual is [docs/README.md](docs/README.md) — architecture, the matching
+The manual is [docs/README.md](docs/README.md): architecture, the matching
 pipeline, the catalog, the command surface, the crate stack, the testing
 doctrine, and the decisions behind them.
 

@@ -4,15 +4,15 @@ Two outputs with opposite natures: an archive you must be able to trust
 forever, and a product you regenerate at will. The split is
 [ADR-003](../decisions/003-pack-export-split-content-addressable.md).
 
-## Pack — the lossless archive
+## Pack, the lossless archive
 
 `photopack pack <path>` copies every source-of-truth file, byte for byte,
 into a content-addressable store. It is permanent: removing a source later
 does not remove what the pack already holds.
 
 - A file is named by its SHA-256 with a two-character shard,
-  `{hash[..2]}/{hash}.{ext}`. Deduplication is structural — the same hash is
-  the same file — and no collision handling is needed.
+  `{hash[..2]}/{hash}.{ext}`. Deduplication is structural (the same hash is
+  the same file), so no collision handling is needed.
 - An embedded SQLite manifest at `.photopack/manifest.sqlite` maps each hash
   back to its metadata: original filename, format, size, EXIF.
 - For each duplicate group only the source of truth is copied; ungrouped
@@ -27,10 +27,10 @@ does not remove what the pack already holds.
 
 The copy is parallel, through `rayon`.
 
-## Export — the compressed library
+## Export, the compressed library
 
-`photopack export <path>` converts the same selection — source of truth plus
-ungrouped photos — into HEIC. It reads from the catalog, meaning the source
+`photopack export <path>` converts the same selection (source of truth plus
+ungrouped photos) into HEIC. It reads from the catalog, meaning the source
 directories; a pack is never required, and export never touches one.
 
 The destination is not persisted. It is given on every run, deliberately: an
@@ -47,7 +47,7 @@ export is disposable output.
 
 ## HEIC, and why `sips`
 
-HEIC is a HEIF container carrying HEVC (H.265) compression — the default
+HEIC is a HEIF container carrying HEVC (H.265) compression, the default
 photo format on Apple devices since iOS 11. It is 2 to 3 times smaller than
 JPEG at equivalent visual quality, and it preserves EXIF and ICC profiles.
 
@@ -63,8 +63,8 @@ Command::new("sips")
 ```
 
 `sips` ships with every macOS install, so it costs no dependency. It drives
-Apple's VideoToolbox hardware H.265 encoder — the same encoder iCloud Photos
-uses, at original dimensions with no downscaling — and it converts anything
+Apple's VideoToolbox hardware H.265 encoder (the same encoder iCloud Photos
+uses, at original dimensions with no downscaling), and it converts anything
 macOS can decode, RAW included.
 
 The cost is the platform. On anything but macOS, `photopack export` returns

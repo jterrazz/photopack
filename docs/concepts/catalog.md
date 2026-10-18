@@ -15,7 +15,7 @@ The catalog defaults to `~/.photopack/catalog.db`; every command takes
 `--catalog <path>` to point elsewhere.
 
 One catalog is one library. Multiple sources feed the same file, which is
-what makes cross-source deduplication possible — a photo in one folder can
+what makes cross-source deduplication possible: a photo in one folder can
 be matched against a photo in another.
 
 ## Tables
@@ -65,7 +65,7 @@ count and the duplicate-member count from one query with three subqueries.
 ## What persists, and what does not
 
 The pack path lives in `config` and survives across sessions. The HEIC
-export destination is deliberately not stored — `photopack export` takes its
+export destination is deliberately not stored: `photopack export` takes its
 path on every run. The asymmetry is the point of
 [ADR-003](../decisions/003-pack-export-split-content-addressable.md): the
 archive is the one fixed place, an export is disposable output.
