@@ -43,7 +43,7 @@ fn test_vault_open_reopen_persists() {
         vault.add_source(&photos_dir).unwrap();
     }
 
-    // Reopen — source should still be there
+    // Reopen: source should still be there
     let vault = Vault::open(&db_path).unwrap();
     let sources = vault.sources().unwrap();
     assert_eq!(sources.len(), 1);
@@ -145,7 +145,7 @@ fn test_remove_source_cleans_up_groups() {
     assert_eq!(vault.status().unwrap().total_groups, 1);
     assert_eq!(vault.status().unwrap().total_photos, 2);
 
-    // Remove source_a — group should be deleted (only 1 member left)
+    // Remove source_a: group should be deleted (only 1 member left)
     vault.remove_source(&dir_a).unwrap();
 
     assert_eq!(vault.sources().unwrap().len(), 1);
@@ -300,7 +300,7 @@ fn test_scan_multiple_duplicate_groups() {
         &photos_dir.join("check_b.jpg"),
     );
 
-    // Unique photo — diagonal stripe, structurally distinct from both above
+    // Unique photo: diagonal stripe, structurally distinct from both above
     let diagonal = image::RgbImage::from_fn(64, 64, |x, y| {
         if (x + y) % 16 < 8 {
             image::Rgb([255, 128, 0])
@@ -373,7 +373,7 @@ fn test_incremental_scan_skips_unchanged() {
     let stats1 = vault.status().unwrap();
     assert_eq!(stats1.total_photos, 1);
 
-    // Second scan — same files, should not change
+    // Second scan: same files, should not change
     vault.scan(None).unwrap();
     let stats2 = vault.status().unwrap();
     assert_eq!(stats2.total_photos, 1);
@@ -525,7 +525,7 @@ fn test_rescan_updates_groups() {
     vault.scan(None).unwrap();
     assert_eq!(vault.status().unwrap().total_groups, 1);
 
-    // Rescan — groups are rebuilt (same result since files haven't changed)
+    // Rescan: groups are rebuilt (same result since files haven't changed)
     vault.scan(None).unwrap();
     assert_eq!(vault.status().unwrap().total_groups, 1);
 }
@@ -631,7 +631,7 @@ fn test_scan_removes_deleted_file_from_group() {
     assert_eq!(vault.status().unwrap().total_groups, 0, "no group with single file");
 }
 
-/// Deleting from one source while other source retains its copy — cross-source stale cleanup.
+/// Deleting from one source while other source retains its copy: cross-source stale cleanup.
 #[test]
 fn test_scan_removes_stale_cross_source() {
     let tmp = tempfile::tempdir().unwrap();
@@ -807,7 +807,7 @@ fn test_cross_format_cross_directory_merge_into_one_group() {
     fs::create_dir_all(&dir_a).unwrap();
     fs::create_dir_all(&dir_b).unwrap();
 
-    // Same visual content — JPEG in one dir, PNG in the other
+    // Same visual content: JPEG in one dir, PNG in the other
     create_jpeg(&dir_a.join("photo.jpg"), 80, 160, 240);
     create_png(&dir_b.join("photo.png"), 80, 160, 240);
     // Plus an exact copy of the JPEG in the exports dir
@@ -937,7 +937,7 @@ fn test_scan_does_not_freeze_on_unsupported_format_files() {
     let photos = tmp.path().join("photos");
     fs::create_dir_all(&photos).unwrap();
 
-    // Create a fake HEIC file (just bytes — the scan must not hang)
+    // Create a fake HEIC file (just bytes; the scan must not hang)
     fs::write(photos.join("vacation.heic"), b"fake heic content").unwrap();
     // And a real JPEG so we verify scanning works overall
     create_jpeg(&photos.join("real.jpg"), 100, 100, 100);
@@ -1114,14 +1114,14 @@ fn test_photos_have_correct_sizes() {
 /// Regression test: sequential birthday photos with the same EXIF date+camera
 /// must NOT be grouped. This is the exact scenario that caused false positives.
 /// The two images have genuinely different structures (diagonal gradient vs
-/// concentric rings) — like consecutive shots of a birthday party.
+/// concentric rings), like consecutive shots of a birthday party.
 #[test]
 fn test_sequential_photos_same_exif_not_grouped() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("photos");
     fs::create_dir_all(&dir).unwrap();
 
-    // Photo 39: diagonal gradient — warm tones, top-left to bottom-right
+    // Photo 39: diagonal gradient, warm tones, top-left to bottom-right
     let img1 = image::RgbImage::from_fn(64, 64, |x, y| {
         image::Rgb([
             (x * 4) as u8,
@@ -1131,7 +1131,7 @@ fn test_sequential_photos_same_exif_not_grouped() {
     });
     img1.save(dir.join("birthday_39.jpg")).unwrap();
 
-    // Photo 40: concentric rings — structurally very different
+    // Photo 40: concentric rings, structurally very different
     let img2 = image::RgbImage::from_fn(64, 64, |x, y| {
         let cx = (x as f32 - 32.0).abs();
         let cy = (y as f32 - 32.0).abs();
@@ -1160,7 +1160,7 @@ fn test_similar_solid_color_photos_not_grouped() {
     let dir = tmp.path().join("photos");
     fs::create_dir_all(&dir).unwrap();
 
-    // Blue sky — mostly uniform blue
+    // Blue sky: mostly uniform blue
     let sky1 = image::RgbImage::from_fn(64, 64, |x, y| {
         image::Rgb([
             50u8.wrapping_add((x / 8) as u8),
@@ -1170,7 +1170,7 @@ fn test_similar_solid_color_photos_not_grouped() {
     });
     sky1.save(dir.join("sky1.jpg")).unwrap();
 
-    // Slightly different blue sky — same palette but different structure
+    // Slightly different blue sky: same palette but different structure
     let sky2 = image::RgbImage::from_fn(64, 64, |x, y| {
         image::Rgb([
             55u8.wrapping_add((y / 8) as u8),  // swapped x/y gradient
@@ -1306,7 +1306,7 @@ fn test_three_format_merge_jpeg_png_tiff() {
     create_jpeg(&dir.join("photo.jpg"), 150, 80, 200);
     create_png(&dir.join("photo.png"), 150, 80, 200);
 
-    // TIFF — same pixel data
+    // TIFF: same pixel data
     let img = image::RgbImage::from_fn(64, 64, |x, y| {
         image::Rgb([
             150u8.wrapping_add((x * 3) as u8),
@@ -1564,7 +1564,7 @@ fn test_png_elected_sot_over_heic() {
     fs::create_dir_all(&dir).unwrap();
 
     create_file_with_jpeg_bytes(&dir.join("photo.heic"), 100, 100, 100);
-    // PNG copy with same bytes → same SHA256 → grouped
+    // PNG copy with same bytes, so same SHA256, so grouped
     copy_file(&dir.join("photo.heic"), &dir.join("photo.png"));
 
     let mut vault = Vault::open(&tmp.path().join("catalog.db")).unwrap();
@@ -1737,17 +1737,17 @@ fn test_vault_save_multiple_groups_each_picks_best() {
     fs::create_dir_all(&src).unwrap();
     fs::create_dir_all(&vault_dir).unwrap();
 
-    // Group 1: RAW + HEIC → RAW wins
+    // Group 1: RAW + HEIC, RAW wins
     create_file_with_jpeg_bytes(&src.join("g1.cr2"), 10, 20, 30);
     copy_file(&src.join("g1.cr2"), &src.join("g1.heic"));
 
-    // Group 2: TIFF + JPEG → TIFF wins (different content = different SHA)
+    // Group 2: TIFF + JPEG, TIFF wins (different content = different SHA)
     create_jpeg(&src.join("g2_tmp.jpg"), 40, 50, 60);
     copy_file(&src.join("g2_tmp.jpg"), &src.join("g2.tiff"));
     copy_file(&src.join("g2_tmp.jpg"), &src.join("g2.jpg"));
     fs::remove_file(src.join("g2_tmp.jpg")).unwrap();
 
-    // Group 3: PNG + WebP → PNG wins (different content again)
+    // Group 3: PNG + WebP, PNG wins (different content again)
     create_jpeg(&src.join("g3_tmp.jpg"), 70, 80, 90);
     copy_file(&src.join("g3_tmp.jpg"), &src.join("g3.png"));
     copy_file(&src.join("g3_tmp.jpg"), &src.join("g3.webp"));
@@ -1850,7 +1850,7 @@ fn test_vault_save_incremental_with_cross_format_group() {
             }
         }))
         .unwrap();
-    assert_eq!(second_copied, 0, "already exported — should not re-copy");
+    assert_eq!(second_copied, 0, "already exported, should not re-copy");
     assert_eq!(second_skipped, 1, "should skip the already-exported RAW");
 }
 
@@ -2063,7 +2063,7 @@ fn test_vault_save_incremental_skips_existing() {
         .unwrap();
     assert_eq!(first_copied, 1, "First save should copy 1 file");
 
-    // Second save — file already exists (content-addressed), should skip
+    // Second save: file already exists (content-addressed), should skip
     let mut second_skipped = 0;
     vault
         .vault_save(Some(&mut |progress| {
@@ -2132,7 +2132,7 @@ fn test_vault_path_persists_across_reopen() {
         vault.set_vault_path(&vault_dir).unwrap();
     }
 
-    // Reopen — vault path should persist
+    // Reopen: vault path should persist
     let vault = Vault::open(&db_path).unwrap();
     let stored = vault.get_vault_path().unwrap().unwrap();
     assert_eq!(stored, vault_dir.canonicalize().unwrap());
@@ -2208,7 +2208,7 @@ fn test_vault_save_cross_format_picks_best_quality() {
     fs::create_dir_all(&photos_dir).unwrap();
     fs::create_dir_all(&vault_dir).unwrap();
 
-    // Same image content in PNG (tier 2) and JPEG (tier 3) — PNG should be SoT
+    // Same image content in PNG (tier 2) and JPEG (tier 3): PNG should be SoT
     create_jpeg(&photos_dir.join("photo.jpg"), 150, 150, 150);
     create_png(&photos_dir.join("photo.png"), 150, 150, 150);
 
@@ -2279,7 +2279,7 @@ fn test_vault_save_multiple_unique_photos_all_packed() {
     fs::create_dir_all(&photos_dir).unwrap();
     fs::create_dir_all(&vault_dir).unwrap();
 
-    // Create 3 different photos — each gets a unique SHA-256, no collision concept
+    // Create 3 different photos: each gets a unique SHA-256, no collision concept
     create_jpeg(&photos_dir.join("a.jpg"), 200, 100, 50);
     let checker = image::RgbImage::from_fn(64, 64, |x, y| {
         if (x / 8 + y / 8) % 2 == 0 {
@@ -2304,7 +2304,7 @@ fn test_vault_save_multiple_unique_photos_all_packed() {
     vault.set_vault_path(&vault_dir).unwrap();
     vault.vault_save(None).unwrap();
 
-    // All 3 should be saved — unique hashes, no collision handling needed
+    // All 3 should be saved: unique hashes, no collision handling needed
     assert_eq!(
         count_files_recursive(&vault_dir),
         3,
@@ -2362,7 +2362,7 @@ fn test_vault_save_progress_events_order() {
         }))
         .unwrap();
 
-    // Should be: start → copied × 2 → complete
+    // Should be: start, copied × 2, complete
     assert_eq!(events[0], "start:2");
     assert_eq!(events.iter().filter(|e| *e == "copied").count(), 2);
     assert!(events.last().unwrap().starts_with("complete:2:0:0"));
@@ -2664,7 +2664,7 @@ fn test_pack_manifest_records_metadata() {
     assert_eq!(manifest.version().unwrap(), "1");
 }
 
-/// Two identical files → one pack file (structural dedup).
+/// Two identical files make one pack file (structural dedup).
 #[test]
 fn test_pack_hash_dedup_identical_files() {
     let tmp = tempfile::tempdir().unwrap();
@@ -2682,7 +2682,7 @@ fn test_pack_hash_dedup_identical_files() {
     vault.set_vault_path(&vault_dir).unwrap();
     vault.vault_save(None).unwrap();
 
-    // Same SHA-256 → only 1 pack file
+    // Same SHA-256, so only 1 pack file
     assert_eq!(
         count_files_recursive(&vault_dir), 1,
         "Identical files should dedup to 1 pack file"
@@ -2731,7 +2731,7 @@ fn test_pack_cleanup_removes_stale_manifest_entries() {
 /// Scenario: pack has JPEG from earlier sync, then a RAW of the same photo is
 /// added to sources. After rescan + pack sync, the RAW should be in the pack
 /// and the old JPEG hash file should be removed (same SHA-256, different format
-/// means SOT changes — old hash+ext is cleaned up via manifest).
+/// means SOT changes; old hash+ext is cleaned up via manifest).
 #[test]
 fn test_vault_sync_replaces_lower_quality_with_raw() {
     let tmp = tempfile::tempdir().unwrap();
@@ -2817,7 +2817,7 @@ fn test_vault_sync_replaces_jpeg_with_tiff() {
     vault.add_source(&source_b).unwrap();
     vault.scan(None).unwrap();
 
-    // Step 3: Pack sync — TIFF becomes SOT
+    // Step 3: Pack sync, TIFF becomes SOT
     vault.vault_save(None).unwrap();
 
     let pack_files = list_pack_files(&vault_dir);
@@ -3000,7 +3000,7 @@ fn test_export_skips_existing() {
         .unwrap();
     assert_eq!(first_converted, 1);
 
-    // Second export — should skip
+    // Second export: should skip
     let mut second_skipped = 0;
     vault
         .export(
@@ -3533,7 +3533,7 @@ fn test_scan_reuses_cached_hashes_when_version_unchanged() {
     let original_phash = photos[0].phash.unwrap();
     let original_dhash = photos[0].dhash.unwrap();
 
-    // Rescan — hashes should be reused (not recomputed)
+    // Rescan: hashes should be reused (not recomputed)
     vault.scan(None).unwrap();
 
     let photos = vault.photos().unwrap();
@@ -3564,7 +3564,7 @@ fn test_scan_invalidates_hashes_on_version_change() {
         catalog.set_config("phash_version", "OLD_VERSION").unwrap();
     }
 
-    // Rescan — should detect version mismatch, clear hashes, recompute
+    // Rescan: should detect version mismatch, clear hashes, recompute
     let mut vault = Vault::open(&db_path).unwrap();
     vault.scan(None).unwrap();
 
@@ -3618,7 +3618,7 @@ fn test_scan_invalidates_stale_hashes_and_regroups_duplicates() {
         catalog.clear_perceptual_hashes().unwrap();
     }
 
-    // Rescan — should detect version mismatch, recompute hashes, and regroup
+    // Rescan: should detect version mismatch, recompute hashes, and regroup
     let mut vault = Vault::open(&db_path).unwrap();
     vault.scan(None).unwrap();
 
@@ -3680,7 +3680,7 @@ fn test_scan_version_mismatch_clears_all_hashes_before_recompute() {
         catalog.set_config("phash_version", "1").unwrap();
     }
 
-    // Rescan — version mismatch triggers clear + recompute
+    // Rescan: version mismatch triggers clear + recompute
     let mut vault = Vault::open(&db_path).unwrap();
     vault.scan(None).unwrap();
 

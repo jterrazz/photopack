@@ -120,7 +120,7 @@ mod tests {
     fn test_extract_exif_jpeg_without_exif() {
         let tmp = tempfile::tempdir().unwrap();
         let path = tmp.path().join("no_exif.jpg");
-        // Create a minimal JPEG via the image crate — no EXIF data
+        // Create a minimal JPEG via the image crate: no EXIF data
         let img = image::RgbImage::from_fn(8, 8, |_, _| image::Rgb([128, 128, 128]));
         img.save(&path).unwrap();
 

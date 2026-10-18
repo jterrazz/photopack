@@ -1,7 +1,7 @@
 use crate::domain::Confidence;
 
 /// Perceptual hash Hamming distance thresholds (for 64-bit hashes).
-/// Super-safe thresholds: true cross-format duplicates (RAW↔JPEG of the SAME photo)
+/// Super-safe thresholds: true cross-format duplicates (RAW and JPEG of the SAME photo)
 /// have distance 0-2. Different photos (even similar scenes) have distance 3+.
 /// These thresholds prioritize zero false positives over catching edge-case duplicates.
 pub const PHASH_NEAR_CERTAIN_THRESHOLD: u32 = 2;

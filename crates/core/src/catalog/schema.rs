@@ -6,18 +6,18 @@
 //! `schema_version` key. On every open, [`migrate`] compares the stored
 //! version against [`SCHEMA_VERSION`]:
 //!
-//! - **DB version == code version** → no-op.
-//! - **DB version < code version** → run pending migrations in a transaction.
-//! - **DB version > code version** → fail with [`Error::SchemaTooNew`] so the
+//! - **DB version == code version**: no-op.
+//! - **DB version < code version**: run pending migrations in a transaction.
+//! - **DB version > code version**: fail with [`Error::SchemaTooNew`] so the
 //!   user knows to upgrade photopack.
-//! - **No version key** (pre-versioning DB) → auto-set to 1.
+//! - **No version key** (pre-versioning DB): auto-set to 1.
 //!
 //! ## Adding a migration
 //!
 //! 1. Increment [`SCHEMA_VERSION`].
 //! 2. Write a `fn(conn: &Connection) -> Result<()>` that performs the DDL/DML.
 //! 3. Append it to [`MIGRATIONS`]. The array index maps to the transition:
-//!    `MIGRATIONS[0]` = v1→v2, `MIGRATIONS[1]` = v2→v3, etc.
+//!    `MIGRATIONS[0]` migrates v1 to v2, `MIGRATIONS[1]` v2 to v3, and so on.
 
 use rusqlite::{params, Connection};
 
@@ -114,7 +114,7 @@ fn set_schema_version(conn: &Connection, version: i64) -> Result<()> {
 pub fn migrate(conn: &Connection) -> Result<()> {
     let db_version = get_schema_version(conn);
 
-    // Treat version 0 (no key) as pre-versioning — set to 1 (initial schema).
+    // Treat version 0 (no key) as pre-versioning: set to 1 (initial schema).
     let db_version = match db_version {
         Ok(0) => {
             set_schema_version(conn, 1)?;

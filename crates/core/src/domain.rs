@@ -194,7 +194,7 @@ mod tests {
         assert_eq!(PhotoFormat::Tiff.quality_tier(), 1);
         assert_eq!(PhotoFormat::Png.quality_tier(), 2);
 
-        // Lossy — higher tier = worse
+        // Lossy: higher tier = worse
         assert!(PhotoFormat::Jpeg.quality_tier() > PhotoFormat::Png.quality_tier());
         assert!(PhotoFormat::Heic.quality_tier() > PhotoFormat::Jpeg.quality_tier());
         assert!(PhotoFormat::Webp.quality_tier() > PhotoFormat::Heic.quality_tier());
@@ -250,7 +250,7 @@ mod tests {
         assert!(PhotoFormat::Tiff.supports_perceptual_hash());
         assert!(PhotoFormat::Webp.supports_perceptual_hash());
 
-        // Formats the image crate cannot decode — must NOT attempt
+        // Formats the image crate cannot decode: must NOT attempt
         assert!(!PhotoFormat::Heic.supports_perceptual_hash());
         assert!(!PhotoFormat::Cr2.supports_perceptual_hash());
         assert!(!PhotoFormat::Cr3.supports_perceptual_hash());

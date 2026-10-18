@@ -31,7 +31,7 @@ pub fn check_sips_available() -> Result<()> {
 }
 
 /// Convert a photo to HEIC format using the macOS `sips` command.
-/// Quality: 0–100 (85 recommended for high quality).
+/// Quality: 0-100 (85 recommended for high quality).
 pub fn convert_to_heic(source: &Path, target: &Path, quality: u8) -> Result<()> {
     if let Some(parent) = target.parent() {
         fs::create_dir_all(parent)?;
@@ -86,7 +86,7 @@ pub fn build_export_path(
         return target;
     }
 
-    // Target exists — skip (return existing path for incremental behavior)
+    // Target exists: skip (return existing path for incremental behavior)
     target
 }
 

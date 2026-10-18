@@ -392,7 +392,7 @@ impl Vault {
         let desired_hashes: HashSet<String> =
             to_save.iter().map(|p| p.sha256.clone()).collect();
 
-        // Build targets — pure function, no I/O needed
+        // Build targets: pure function, no I/O needed
         let targets: Vec<(&PhotoFile, PathBuf)> = to_save
             .iter()
             .map(|photo| {

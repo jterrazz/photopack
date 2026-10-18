@@ -7,9 +7,9 @@ use photopack_core::Vault;
 
 /// Precomputed lookup data for rendering the status dashboard.
 pub(crate) struct StatusData {
-    /// photo_id → group_id
+    /// Maps photo_id to group_id
     pub(crate) photo_group: HashMap<i64, i64>,
-    /// photo_id → true if source-of-truth
+    /// Maps photo_id to true if it is the source of truth
     pub(crate) photo_is_sot: HashMap<i64, bool>,
     /// Set of all photo IDs that belong to a group
     pub(crate) grouped_ids: HashSet<i64>,
@@ -458,7 +458,7 @@ mod tests {
         let groups = vec![make_group(1, 10, &[10, 11])];
         let data = StatusData::build(&groups);
 
-        assert!(data.vault_eligible(10));  // SOT → eligible
+        assert!(data.vault_eligible(10));  // the SOT is eligible
     }
 
     #[test]
@@ -466,13 +466,13 @@ mod tests {
         let groups = vec![make_group(1, 10, &[10, 11])];
         let data = StatusData::build(&groups);
 
-        assert!(!data.vault_eligible(11)); // duplicate → not eligible
+        assert!(!data.vault_eligible(11)); // a duplicate is not
     }
 
     #[test]
     fn test_vault_eligible_ungrouped_is_eligible() {
         let data = StatusData::build(&[]);
-        assert!(data.vault_eligible(99)); // ungrouped → eligible
+        assert!(data.vault_eligible(99)); // an ungrouped photo is eligible
     }
 
     // ── compute_aggregates ──────────────────────────────────────────

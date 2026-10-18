@@ -85,7 +85,7 @@ pub fn scan(vault: &mut Vault) -> Result<()> {
             mp.println(format!("  Cleaned {count} stale entries")).ok();
         }
         ScanProgress::AnalysisStart { count } => {
-            // Finish hashing bar — stays visible with done style
+            // Finish hashing bar: stays visible with done style
             if let Some(pb) = active_pb.take() {
                 pb.set_style(done_style());
                 pb.set_prefix("done");

@@ -61,7 +61,7 @@ pub fn date_for_photo(photo: &PhotoFile) -> (u32, u32, u32) {
 }
 
 /// Build a content-addressable path: `pack_path/{sha256[..2]}/{sha256}.{ext}`
-/// Pure function — no I/O, no collision handling needed.
+/// Pure function: no I/O, no collision handling needed.
 pub fn build_content_path(pack_path: &Path, sha256: &str, format: PhotoFormat) -> PathBuf {
     let prefix = &sha256[..2];
     pack_path
@@ -99,7 +99,7 @@ pub fn select_photos_to_export<'a>(
 }
 
 /// Copy a single file to a content-addressed target path.
-/// Returns Ok(false) if skipped (file already exists — content-addressed: existence = correct).
+/// Returns Ok(false) if skipped (the file already exists, and content addressing makes existence mean correct).
 /// Returns Ok(true) if copied.
 pub fn copy_photo_to_pack(source: &Path, target: &Path) -> Result<bool> {
     if target.exists() {

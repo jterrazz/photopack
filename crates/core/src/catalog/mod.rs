@@ -129,7 +129,7 @@ impl Catalog {
         )?;
 
         // Delete groups whose source_of_truth is a photo in this source, or that are now empty.
-        // Must happen BEFORE deleting photos (groups.source_of_truth_id → photos.id FK).
+        // Must happen BEFORE deleting photos (the FK from groups.source_of_truth_id to photos.id).
         self.conn.execute(
             "DELETE FROM group_members WHERE group_id IN (
                 SELECT id FROM duplicate_groups
@@ -375,7 +375,7 @@ impl Catalog {
         Ok(mtime)
     }
 
-    /// Load all (path → mtime) pairs for a given source in a single query.
+    /// Load all (path, mtime) pairs for a given source in a single query.
     pub fn get_mtimes_for_source(&self, source_id: i64) -> Result<HashMap<PathBuf, i64>> {
         let mut stmt = self
             .conn
@@ -389,7 +389,7 @@ impl Catalog {
     }
 
     /// Look up existing perceptual hashes by SHA-256 values.
-    /// Returns a map of sha256 → (phash, Option<dhash>) for entries that have phash.
+    /// Returns a map from sha256 to (phash, Option<dhash>) for entries that have phash.
     pub fn get_phashes_by_sha256s(&self, sha256s: &[&str]) -> Result<HashMap<String, (u64, Option<u64>)>> {
         if sha256s.is_empty() {
             return Ok(HashMap::new());

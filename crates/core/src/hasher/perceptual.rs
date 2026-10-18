@@ -16,7 +16,7 @@ use fast_image_resize::{self as fir, images::Image as FirImage};
 /// (common on iPhone originals) produce the same hash as physically-rotated exports.
 ///
 /// Both paths produce a 9x8 grayscale buffer for manual aHash + dHash computation.
-/// Full-resolution decode is critical — DCT scaling changes frequency-domain coefficients
+/// Full-resolution decode is critical: DCT scaling changes frequency-domain coefficients
 /// differently for recompressed JPEGs, causing hash divergence beyond threshold.
 pub fn compute_perceptual_hashes(path: &Path) -> Option<(u64, u64)> {
     let pixels = load_9x8_grayscale(path)?;
@@ -27,7 +27,7 @@ pub fn compute_perceptual_hashes(path: &Path) -> Option<(u64, u64)> {
 
 /// Load image and produce a 9x8 grayscale pixel buffer ready for hashing.
 fn load_9x8_grayscale(path: &Path) -> Option<[u8; 72]> {
-    // JPEG: turbojpeg full-res grayscale → orientation → resize to 9x8
+    // JPEG: turbojpeg full-res grayscale, then orientation, then resize to 9x8
     #[cfg(feature = "turbojpeg")]
     if is_jpeg(path) {
         if let Some(buf) = load_jpeg_9x8(path) {
@@ -35,7 +35,7 @@ fn load_9x8_grayscale(path: &Path) -> Option<[u8; 72]> {
         }
     }
 
-    // Other formats: image crate → orientation → RGB resize to 9x8 → grayscale
+    // Other formats: image crate, then orientation, then RGB resize to 9x8, then grayscale
     load_image_crate_9x8(path)
 }
 
@@ -147,9 +147,9 @@ fn apply_orientation(buf: &[u8], w: usize, h: usize, orientation: u8) -> (Vec<u8
 /// Decode JPEG at full resolution directly to grayscale using turbojpeg,
 /// apply EXIF orientation, then SIMD-resize to 9x8.
 ///
-/// Pipeline: turbojpeg GRAY format (full res) → EXIF orientation → fast_image_resize 9x8
+/// Pipeline: turbojpeg GRAY format (full res), then EXIF orientation, then fast_image_resize 9x8
 /// Skips chroma decode entirely (1 byte/pixel instead of 3).
-/// Full-resolution decode is required — DCT scaling produces different
+/// Full-resolution decode is required: DCT scaling produces different
 /// intermediate pixels for recompressed JPEGs, causing hash divergence.
 #[cfg(feature = "turbojpeg")]
 fn load_jpeg_9x8(path: &Path) -> Option<[u8; 72]> {
@@ -265,7 +265,7 @@ fn compute_ahash(pixels: &[u8]) -> u64 {
 }
 
 /// Compute difference hash (dHash) from 9x8 grayscale pixels.
-/// For each row of 9 pixels, compare adjacent pairs → 8 bits per row × 8 rows = 64 bits.
+/// For each row of 9 pixels, compare adjacent pairs, giving 8 bits per row × 8 rows = 64 bits.
 fn compute_dhash(pixels: &[u8]) -> u64 {
     let mut hash: u64 = 0;
     let mut bit = 0;
@@ -418,7 +418,7 @@ mod tests {
         // [4, 5, 6]
         let buf = vec![1, 2, 3, 4, 5, 6];
         let (out, w, h) = apply_orientation(&buf, 3, 2, 6);
-        // Rotated 90° CW → 2x3:
+        // Rotated 90° CW, it becomes 2x3:
         // [4, 1]
         // [5, 2]
         // [6, 3]
@@ -430,7 +430,7 @@ mod tests {
     fn test_apply_orientation_rotate_180() {
         let buf = vec![1, 2, 3, 4, 5, 6];
         let (out, w, h) = apply_orientation(&buf, 3, 2, 3);
-        // Rotated 180° → 3x2:
+        // Rotated 180°, it stays 3x2:
         // [6, 5, 4]
         // [3, 2, 1]
         assert_eq!((w, h), (3, 2));
@@ -441,7 +441,7 @@ mod tests {
     fn test_apply_orientation_rotate_90_ccw() {
         let buf = vec![1, 2, 3, 4, 5, 6];
         let (out, w, h) = apply_orientation(&buf, 3, 2, 8);
-        // Rotated 90° CCW → 2x3:
+        // Rotated 90° CCW, it becomes 2x3:
         // [3, 6]
         // [2, 5]
         // [1, 4]

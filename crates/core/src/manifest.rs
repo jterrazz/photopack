@@ -198,7 +198,7 @@ mod tests {
         manifest
             .insert_file("abc123", "photo.jpg", "JPEG", 1024, None, None, None)
             .unwrap();
-        // Insert again with different metadata — should succeed (OR REPLACE)
+        // Insert again with different metadata: should succeed (OR REPLACE)
         manifest
             .insert_file(
                 "abc123",
