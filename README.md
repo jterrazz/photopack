@@ -42,7 +42,7 @@ The manual is [docs/README.md](docs/README.md): architecture, the matching
 pipeline, the catalog, the command surface, the crate stack, the testing
 doctrine, and the decisions behind them.
 
-Agents start at [AGENTS.md](AGENTS.md).
+Agents start at [CLAUDE.md](CLAUDE.md).
 
 ## License
 
