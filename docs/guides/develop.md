@@ -26,7 +26,7 @@ directory): `cargo build`, `cargo clippy`, `cargo fmt --check` and
 `cargo test` are run by hand, and a reviewer is the gate. What the cargo
 tools do not judge (the manual's layout, the Markdown, the names and the
 secrets) is the estate's check. This repository declares itself content
-in `jterrazz.config.ts` (`export default { kind: 'content' };`), keeps no
+in `studio.config.ts` (`export default { kind: 'content' };`), keeps no
 `package.json`, and runs it from the repository root:
 
 ```bash
