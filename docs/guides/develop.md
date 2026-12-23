@@ -1,61 +1,69 @@
-# Developing
+# Change photopack
 
-How a change to photopack is made: the toolchain, which crate it belongs in,
-and what it owes before it lands.
+Build the two crates, find the file to open, and send a change with everything it needs.
 
-## Toolchain
+## Before you start
 
-A `cargo` workspace of two members, declared in `Cargo.toml`:
-`crates/core` and `crates/cli`.
+You need Rust, CMake and a C compiler. The last two build the JPEG decoder,
+`turbojpeg`.
 
-```bash
-cargo build --workspace   # build both crates
-cargo clippy --workspace  # lint
-cargo fmt --all           # format
-```
+## Build, change, check
 
-`cargo`'s own output is redirected under `.artifacts/cargo` instead of the
-default `target/`, so every tool's build output sits under one gitignored
-root (`.cargo/config.toml`). `cargo test` proves a change; it is
-[Testing](test.md)'s.
+1. **Build both crates.**
 
-## Gates
+    ```bash
+    cargo build --workspace
+    ```
 
-This repository carries no `Makefile` and no CI workflow (no `.github/`
-directory): `cargo build`, `cargo clippy`, `cargo fmt --check` and
-`cargo test` are run by hand, and a reviewer is the gate. What the cargo
-tools do not judge (the manual's layout, the Markdown, the names and the
-secrets) is the estate's check. This repository declares itself content
-in `studio.config.ts` (`export default { kind: 'content' };`), keeps no
-`package.json`, and runs it from the repository root:
+    The program is `.artifacts/cargo/debug/photopack`. `.cargo/config.toml` sends
+    Cargo's output there and not to `target/`, so everything generated sits in one
+    ignored folder.
 
-```bash
-npx --yes --package=@jterrazz/typescript -- typescript check
-```
+2. **Try your change on a catalog of its own**, so your real one stays out of it.
 
-## Where a change goes
+    ```bash
+    cargo run --bin photopack -- --catalog /tmp/try.db status
+    ```
 
-`photopack-core` (`crates/core/`) holds every rule: the catalog, matching,
-ranking, pack sync, HEIC export. `photopack-cli` (`crates/cli/`) only
-parses arguments and prints; it decides nothing. The source layout and
-which file owns which subsystem are [Architecture](../concepts/architecture.md)'s.
+    You see an empty dashboard, with 0 photos.
 
-## What a change owes
+3. **Run the checks.** No workflow runs them for you here, so a mistake you do not catch
+   waits for the reviewer.
 
-- **A test in the same commit.** A change to matching, ranking or the
-  catalog schema ships with its proof. [Testing](test.md) says
-  where a case belongs; end-to-end cases go in
-  `crates/core/tests/vault_e2e.rs`.
-- **A `PHASH_VERSION` bump.** A change to the perceptual hash algorithm
-  raises the constant in the same commit, or every cached hash in the wild
-  becomes silently wrong. The mechanism it drives is
-  [Deduplication](../concepts/deduplication.md#phash-version-tracking)'s.
-- **No DCT-scaled JPEG decode.** The optimization has been tried and
-  reverted three times; the reason it stays banned is
-  [ADR-002](../decisions/002-full-resolution-decode-no-dct-scaling.md).
-- **A migration for a schema change.** Raise `SCHEMA_VERSION`, write
-  `migrate_vN_to_vM()`, append it to `MIGRATIONS`.
-  [Catalog](../concepts/catalog.md#schema-versioning) carries the mechanism.
-- **The page that owns the subject, updated in the same commit.** A
-  page describing behaviour a change makes false is part of the change,
-  not a follow-up.
+    ```bash
+    cargo test --workspace
+    cargo clippy --workspace
+    cargo fmt --all --check
+    ```
+
+4. **Check the pages, the names and the secrets.** This needs Node, and nothing to
+   install.
+
+    ```bash
+    npx --yes --package=@jterrazz/typescript -- typescript check
+    ```
+
+    It reads `studio.config.ts`, which declares the repository as `content`.
+
+## Find where a change goes
+
+A rule goes in `crates/core`, even a small one. `crates/cli` parses and prints. A rule
+written there would be missing for every other program that uses the core.
+[Crates and source files](../reference/crates.md#source-files) names each file.
+
+## What goes with a change
+
+| You change          | Send with it                                                          |
+| ------------------- | --------------------------------------------------------------------- |
+| Any behavior        | A [test](test.md), and the page that describes it, in the same commit |
+| The image hash      | A higher `PHASH_VERSION`, or old and new hashes get compared          |
+| The database schema | A [migration](../concepts/catalog.md#schema-versioning)               |
+
+Do not decode a JPEG at reduced size to go faster. It was tried and reverted three times,
+because a photo and its recompressed copy stop matching.
+[ADR-002](../decisions/002-full-resolution-decode-no-dct-scaling.md) has the reason.
+
+## Next
+
+- [Test](test.md) shows where your test goes, and how to make photos for it.
+- [Architecture](../concepts/architecture.md) follows one photo through the code.

@@ -1,76 +1,72 @@
-# Catalog
+# One file remembers your library
 
-One SQLite file holds everything the engine knows: the indexed photos, the
-duplicate groups it found, and the configuration it must remember.
+The catalog is a SQLite file at `~/.photopack/catalog.db`. It holds every photo indexed,
+every group found and the few settings to remember. Delete it and you lose no
+photo, only your list of folders and the work of the last scan.
+
+## What a second scan already knows
+
+You scanned 10,000 photos yesterday, and added 12 today. The scan compares each file's
+modification time with the catalog, reads the 12 new ones, and leaves the rest alone.
+Photos you deleted leave the catalog too. Then the groups are rebuilt from scratch, since
+one new photo can change them.
+
+One catalog is one library. All your folders share it, which is how a photo on a USB drive
+is matched with one in iCloud. For a second library, name another file:
+
+```bash
+photopack --catalog ~/work.db status
+```
 
 ## Why SQLite
 
-A single file is portable across every platform, backs up with a copy, and
-opens in any SQLite tool for inspection. There is no server process to
-manage. WAL mode allows concurrent reads while a scan writes, which matters
-because scanning is parallel. `rusqlite` is bundled, so the binary carries
-no system dependency.
-
-The catalog defaults to `~/.photopack/catalog.db`; every command takes
-`--catalog <path>` to point elsewhere.
-
-One catalog is one library. Multiple sources feed the same file, which is
-what makes cross-source deduplication possible: a photo in one folder can
-be matched against a photo in another.
+One file is copied to be saved, and opened by any SQLite tool to be inspected. There is no
+server to run, and SQLite is built into the program. It runs in WAL mode, so the catalog
+can be read while a scan writes.
 
 ## Tables
 
-| Table              | One row per                                                                        |
-| ------------------ | ---------------------------------------------------------------------------------- |
-| `photos`           | Indexed file: path, size, mtime, format, sha256, phash, dhash, EXIF fields, source |
-| `sources`          | Registered scan directory, with its last-scanned timestamp                         |
-| `duplicate_groups` | Group, with its source-of-truth photo and its confidence level                     |
-| `group_members`    | Membership link between a group and a photo                                        |
-| `config`           | Setting: `vault_path`, `phash_version`, `schema_version`                           |
+| Table              | One row for each                                                           |
+| ------------------ | -------------------------------------------------------------------------- |
+| `photos`           | File: path, size, mtime, format, sha256, phash, dhash, EXIF fields, source |
+| `sources`          | Folder you added, and when it was last scanned                             |
+| `duplicate_groups` | Group, with its elected photo and its confidence                           |
+| `group_members`    | Photo in a group                                                           |
+| `config`           | Setting: `vault_path`, `phash_version`, `schema_version`                   |
+
+The pack's address is `vault_path`. The export's is not there, because
+[an export goes wherever you say each time](pack-and-export.md).
 
 ## Indexes
 
-| Index                     | Serves                                             |
-| ------------------------- | -------------------------------------------------- |
-| `idx_photos_sha256`       | Exact-duplicate lookup in phase 1                  |
-| `idx_photos_source`       | Per-source queries                                 |
-| `idx_photos_path`         | Path lookup during an incremental scan             |
-| `idx_photos_source_mtime` | The batch mtime check that drives incremental scan |
-| `idx_group_members_photo` | Photo-to-group joins                               |
+| Index                     | Makes this quick                          |
+| ------------------------- | ----------------------------------------- |
+| `idx_photos_sha256`       | Finding identical files                   |
+| `idx_photos_source`       | Listing one folder's photos               |
+| `idx_photos_path`         | Finding a file by its path                |
+| `idx_photos_source_mtime` | Checking what changed since the last scan |
+| `idx_group_members_photo` | Going from a photo to its group           |
+
+## Many rows, one transaction
+
+`upsert_photos_batch()` writes all the photos of a folder at once, and
+`replace_groups_batch()` replaces all the groups. Reading follows the same idea:
+`list_groups()` is one joined query, and `stats_summary()` returns three counts from one.
 
 ## Schema versioning
 
-The `config` table carries `schema_version`, currently 1. On open,
-`schema::migrate()` runs every pending migration inside one transaction. A
-database written by a newer build fails to open with `SchemaTooNew` rather
-than being read wrongly. A pre-versioning database upgrades to v1 on first
-open.
+`schema_version` is 1 today. When the catalog opens, `schema::migrate()` runs the
+migrations it lacks, in one transaction.
 
-To add a migration: raise `SCHEMA_VERSION`, write `migrate_vN_to_vM()`, and
-append it to the `MIGRATIONS` array. Nothing else is needed; the runner
-walks the array.
+- **A catalog from before versions existed** becomes version 1.
+- **A catalog from a newer photopack** is refused with `SchemaTooNew`, because reading it
+  wrongly would be worse than not reading it.
 
-## Batching
+To change the schema, raise `SCHEMA_VERSION`, write `migrate_vN_to_vM()`, and append it to
+the `MIGRATIONS` array. No migration has been written yet, so test the first one on a real
+version 1 catalog.
 
-Bulk work goes through two entry points rather than a loop of statements.
-`upsert_photos_batch()` writes every photo of a scan in one transaction, and
-`replace_groups_batch()` clears and rebuilds all duplicate groups in
-another. Both turn O(n) round-trips into one.
+## Next
 
-Two read paths are consolidated the same way. `list_groups()` is a single
-join across `duplicate_groups`, `group_members` and `photos` instead of a
-query per group, and `stats_summary()` returns the photo count, the group
-count and the duplicate-member count from one query with three subqueries.
-
-## What persists, and what does not
-
-The pack path lives in `config` and survives across sessions. The HEIC
-export destination is deliberately not stored: `photopack export` takes its
-path on every run. The asymmetry is the point of
-[ADR-003](../decisions/003-pack-export-split-content-addressable.md): the
-archive is the one fixed place, an export is disposable output.
-
-## Designed, not shipped
-
-Albums and tags derived from source-of-truth metadata. Neither the scope nor
-the surface is decided.
+- [Develop](../guides/develop.md) says what else goes with a schema change.
+- [Architecture](architecture.md) shows who writes to the catalog, and when.

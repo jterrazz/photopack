@@ -1,201 +1,103 @@
-# Architecture
+# One library decides, one command prints
 
-A Rust workspace of two crates: a portable library that holds every rule,
-and a thin binary that exposes it.
+Follow one photo through the engine and you know where every rule lives. All of them
+are in a library, `photopack-core`. The `photopack` command only reads your arguments
+and prints the result.
 
-## The two crates
+## One photo, from your folder to the archive
 
-`photopack-core` is the library, and it carries all the business logic: the
-SQLite catalog, the five-phase duplicate detection, the BK-tree used for
-perceptual matching, source-of-truth election, pack sync, and HEIC export.
-It is portable: the one platform-specific path, HEIC conversion through
-macOS `sips`, sits behind a runtime check.
-
-`photopack-cli` is the binary named `photopack`. It parses arguments with
-`clap` and calls the library; it holds no rule of its own beyond how a
-result is printed.
-
-Both are open source (MIT / Apache 2.0).
-
-## Crates
-
-### Why Rust
-
-Scanning thousands of photos means SHA-256 and perceptual hashing in
-parallel, which `rayon` makes ordinary. Memory safety without a garbage
-collector matters when large image buffers move through the pipeline. The
-CLI ecosystem (`clap`, `rusqlite`, `image`) covers everything needed, and
-the core compiles on Linux, macOS and Windows without change.
-
-### The stack
-
-| Need               | Crate                       | Note                                                                                              |
-| ------------------ | --------------------------- | ------------------------------------------------------------------------------------------------- |
-| CLI parsing        | `clap` (derive)             | Derive-based arguments and subcommands                                                            |
-| Progress bars      | `indicatif`                 | Scan and export progress                                                                          |
-| Terminal tables    | `comfy-table`               | The dashboard's box-drawing tables                                                                |
-| Catalog database   | `rusqlite` (bundled)        | SQLite in WAL mode, bundled so there is no system dependency                                      |
-| Image decoding     | `image` 0.25                | PNG, TIFF, WebP, and the JPEG fallback                                                            |
-| JPEG decoding      | `turbojpeg` 1.4             | libjpeg-turbo, optional default feature                                                           |
-| Image resize       | `fast_image_resize` 6       | SIMD resize for the 9×8 perceptual target                                                         |
-| Perceptual hashing | none, hand-rolled           | aHash and dHash computed in-repo, [ADR-001](../decisions/001-custom-ahash-dhash-over-img-hash.md) |
-| SHA-256            | `sha2` with `sha2-asm`      | Hardware-accelerated on ARM                                                                       |
-| EXIF               | `kamadak-exif`              | Date, camera, GPS, dimensions                                                                     |
-| Parallelism        | `rayon`                     | Scanning, hashing, copying, conversion                                                            |
-| Dates              | `chrono`                    | The `YYYY/MM/DD` export layout                                                                    |
-| Errors             | `thiserror` / `anyhow`      | Core / CLI                                                                                        |
-| HEIC encoding      | macOS `sips`, a system tool | Invoked through `std::process::Command`, no dependency                                            |
-| Directory walk     | `walkdir`                   | Recursive source traversal                                                                        |
-
-### Hardware acceleration
-
-- SHA-256 uses ARM Crypto Extensions through `sha2-asm`, roughly 3 to 5
-  times faster on Apple Silicon.
-- The perceptual resize uses SSE4.1 or AVX2 on x86 and NEON on ARM, through
-  `fast_image_resize`.
-- JPEG decode through libjpeg-turbo straight to grayscale is roughly 2 to 3
-  times faster than the `image` crate's path.
-- HEIC encoding runs on Apple's VideoToolbox hardware H.265 encoder, because
-  that is what `sips` drives.
-- Hamming distance compiles to the ARM `cnt` popcount instruction.
-- `rayon` fills every available core without configuration.
-
-### Rejected alternatives
-
-| Component       | Chosen         | Rejected             | Why                                                                                  |
-| --------------- | -------------- | -------------------- | ------------------------------------------------------------------------------------ |
-| Language        | Rust           | Go                   | No native FFI to Apple frameworks, and GC pauses under image processing              |
-| Language        | Rust           | C++                  | Less safe, and harder dependency management                                          |
-| Database        | SQLite         | PostgreSQL           | Needs a server; not portable for a desktop tool                                      |
-| Database        | SQLite         | Flat JSON files      | Too slow to query thousands of entries                                               |
-| Image library   | `image`        | ImageMagick bindings | Heavy, and awkward to compile across platforms                                       |
-| Perceptual hash | hand-rolled    | `img_hash`           | Pins `image` 0.23, so neither the decode path nor EXIF orientation can be controlled |
-| EXIF            | `kamadak-exif` | `rexif`              | Narrower format support                                                              |
-| HEIC encoding   | `sips`         | `libheif-rs`         | `sips` costs no dependency and reaches the hardware encoder                          |
-
-The perceptual-hash row is two recorded decisions: replacing `img_hash` is
-[ADR-001](../decisions/001-custom-ahash-dhash-over-img-hash.md), and the
-full-resolution rule that control made possible is
-[ADR-002](../decisions/002-full-resolution-decode-no-dct-scaling.md).
-
-## Standing rules
-
-- Every public entry point goes through the `Vault` struct in
-  `crates/core/src/lib.rs`. Callers (the CLI, the tests, a future FFI)
-  see that surface and nothing else.
-- Errors are `thiserror` in the core and `anyhow` in the CLI.
-- Rust 2021 edition.
-- `rusqlite::Connection` is not `Sync`. Database access must be kept out of
-  `rayon` parallel sections: collect in parallel, then write on one thread.
-- Scanning is read-only. Nothing in the pipeline modifies or deletes a
-  source file; the catalog is the only thing written.
-- Scan, pack and export are all incremental: each skips what has not
-  changed.
-
-## Source layout
+`IMG_4021.HEIC` sits in `~/iCloud`, and its JPEG export in `~/Photos`. You added both
+folders, and you run `photopack scan`, then `photopack pack ~/PhotoArchive`.
 
 ```text
-photopack/
-├── Cargo.toml                      # workspace root
-├── crates/
-│   ├── core/                       # library crate (photopack-core)
-│   │   ├── src/
-│   │   │   ├── lib.rs              # the Vault API, PHASH_VERSION
-│   │   │   ├── domain.rs           # PhotoFile, PhotoFormat, DuplicateGroup, Confidence, ExifData
-│   │   │   ├── error.rs            # error types (thiserror)
+~/iCloud and ~/Photos
+        │
+        ▼
+  scan    read bytes and EXIF,
+          then hash the images
+        │
+        ▼
+  match   the two files are
+          one photo
 
-│   │   │   ├── catalog/            # SQLite catalog (rusqlite, WAL)
-│   │   │   │   ├── mod.rs          # CRUD, phash invalidation, mtime reset
-│   │   │   │   └── schema.rs       # tables, indexes, migrations
-│   │   │   ├── scanner/            # recursive walk (walkdir)
-│   │   │   │   ├── mod.rs          # scan_directory()
-│   │   │   │   └── formats.rs      # extension to PhotoFormat
-│   │   │   ├── hasher/
-│   │   │   │   ├── mod.rs          # streaming SHA-256 (sha2 + asm)
-│   │   │   │   └── perceptual.rs   # aHash and dHash
-│   │   │   ├── exif.rs             # EXIF extraction (kamadak-exif)
-
-│   │   │   ├── matching/
-│   │   │   │   ├── mod.rs          # the five phases, BK-tree, merge
-│   │   │   │   └── confidence.rs   # Hamming distance thresholds
-│   │   │   ├── ranking.rs          # source-of-truth election
-│   │   │   ├── vault_save.rs       # pack sync (content-addressable, parallel)
-│   │   │   ├── manifest.rs         # the pack's embedded manifest
-│   │   │   └── export.rs           # HEIC export through sips
-│   │   └── tests/
-│   │       └── vault_e2e.rs        # end-to-end suite
-│   └── cli/                        # binary crate (photopack)
-│       └── src/
-│           ├── main.rs             # the clap definition
-│           └── commands/           # sources, status, ls, pack, export
-└── tests/
-    └── fixtures/
+        │
+        ▼
+  rank    JPEG beats HEIC
+        │
+        ▼
+  catalog remember all of it
+        │
+        ├──▶ pack: copy the JPEG
+        └──▶ export: make a HEIC
 ```
 
-## What the engine does
+1. **Scan** walks each folder and reads every photo it has not seen before.
+2. **Match** compares the photos with each other and groups the copies.
+   [Deduplication](deduplication.md) tells how.
+3. **Rank** elects one version per group. [Source of truth](source-of-truth.md) gives
+   the order.
+4. **The catalog** keeps the result, so the next command does not start again.
+   [Catalog](catalog.md) shows what is in it.
+5. **Pack** and **export** write the elected photos out.
+   [Pack and export](pack-and-export.md) compares the two.
 
-| Step   | What happens                                                             |
-| ------ | ------------------------------------------------------------------------ |
-| Scan   | Walk every registered source folder and index each photo found           |
-| Hash   | SHA-256 for exact identity, aHash and dHash for visual identity          |
-| Match  | Combine hash, EXIF and perceptual signals into duplicate groups          |
-| Rank   | Elect one source of truth per group                                      |
-| Pack   | Copy the elected originals, unmodified, into a content-addressable store |
-| Export | Encode the deduplicated library as HEIC (macOS)                          |
+## Two crates, so another app can use the rules
 
-`verify` and `prune` are designed and not shipped.
+| Crate            | What it does                                                 |
+| ---------------- | ------------------------------------------------------------ |
+| `photopack-core` | Every rule: catalog, matching, election, pack, export        |
+| `photopack-cli`  | The `photopack` command: reads arguments with `clap`, prints |
 
-## Data flow
+Everything public goes through one struct, `Vault`, in `crates/core/src/lib.rs`. The
+command and the end-to-end tests use that same door, so a test exercises what you run.
 
-```text
-sources (local folders)
-    │
-    ▼
-  scan     two phases: SHA-256 + EXIF first, perceptual hash for unique content only
-    │
-    ▼
-  match    exact → EXIF filter → perceptual (dual-hash, BK-tree) → merge → EXIF orphan sweep
+A macOS app is written against a C
+library named `photopack-ffi`. That crate is not in this workspace yet, so the app
+cannot be linked today.
 
-    │
-    ▼
-  rank     format tier, then size, then mtime
-    │
-    ▼
-  catalog  persisted to SQLite in batch transactions
-    │
-    ├──▶ pack sync    content-addressable copy, parallel, incremental, manifest
-    └──▶ HEIC export  sips conversion, parallel, incremental, macOS only
-```
+## The rules the code keeps
 
-The pages behind each step: [Deduplication](deduplication.md),
-[Source of truth](source-of-truth.md), [Catalog](catalog.md),
-[Pack and export](pack-and-export.md).
+- **A source folder is only read.** These are your originals. No step changes or
+  deletes a file there, unless the folder is also the pack.
+- **Work already done is skipped.** Scan, pack and export each pass over what has not
+  changed, so running one again is cheap.
+- **Database writes stay on one thread.** `rusqlite::Connection` is not `Sync`.
+  `rayon` collects results in parallel, then one thread writes them.
+- **Errors have a type in the core, a message in the command.** The core uses
+  `thiserror`, the command `anyhow`.
 
-## Why it is fast
+## Why a scan is fast
 
-- Two-phase hashing. SHA-256 and EXIF run first because they are I/O-bound;
-  perceptual hashing runs only for content whose SHA-256 is unique. Four
-  copies of one photo cost one image decode, not four.
-- The perceptual path decodes JPEG straight to grayscale and reduces with a
-  SIMD resize, so a hash never pays for a full colour decode.
-- Bulk photo upserts and group replacement each run in one SQLite
-  transaction.
-- Perceptual matching walks a BK-tree, O(n log n) instead of the O(n²) of
-  a brute-force sweep.
-- SHA-256 streams through a 64 KB buffer, so memory is O(64 KB) rather than
-  O(file size).
-- `rayon` parallelises file hashing, the pack copy and HEIC conversion.
-- The catalog dashboard is one query with subqueries, not one query per
-  group.
-- `idx_photos_path` and `idx_photos_source_mtime` make the incremental scan
-  a lookup rather than a table walk.
+- **An image is decoded once.** Four identical files share a SHA-256, so only one of
+  them is opened as a picture.
+- **A JPEG is decoded to gray.** The hash needs no color, so color is never computed.
+- **Comparing is a search, not a sweep.** A BK-tree finds the near neighbors of a
+  photo without trying every pair.
+- **Memory stays flat.** SHA-256 reads a file through a 64 KB buffer, whatever its
+  size.
+- **Writes are grouped.** One transaction holds all the photos of a folder.
+- **Unchanged files are found in one query.** The scan asks for every modification time
+  of a folder at once, and an index answers.
 
-## What is not in this repository
+## Rejected alternatives
 
-The native macOS app links a `photopack-ffi` staticlib that the workspace
-does not declare; it holds `crates/core` and `crates/cli` only. Landing
-that crate here is the open gap, and until it does the app cannot be linked.
+| Part            | Chosen         | Left aside           | Why                                                                                       |
+| --------------- | -------------- | -------------------- | ----------------------------------------------------------------------------------------- |
+| Language        | Rust           | Go                   | No native FFI to Apple's frameworks, garbage collection pauses                            |
+| Language        | Rust           | C++                  | Less safe, and dependencies are harder to manage                                          |
+| Database        | SQLite         | PostgreSQL           | Needs a server, which a desktop tool cannot ask for                                       |
+| Database        | SQLite         | JSON files           | Too slow to query with thousands of photos                                                |
+| Images          | `image`        | ImageMagick bindings | Heavy, and awkward to compile on several systems                                          |
+| Perceptual hash | written here   | `img_hash`           | Hides the decoding step ([ADR-001](../decisions/001-custom-ahash-dhash-over-img-hash.md)) |
+| EXIF            | `kamadak-exif` | `rexif`              | Reads fewer formats                                                                       |
+| HEIC            | `sips`         | `libheif-rs`         | `sips` is already on every Mac                                                            |
 
-Platform adapter crates (PhotoKit on Apple, Windows.Storage and WIC, a
-Lightroom catalog reader) and a WASM build of the core are designed and not
-started.
+Writing the hash here also made a second rule possible: a photo is always decoded at
+full size. [ADR-002](../decisions/002-full-resolution-decode-no-dct-scaling.md) tells
+why.
+
+## Next
+
+- [Deduplication](deduplication.md) opens the step that makes photopack useful.
+- [Crates and source files](../reference/crates.md) says which file holds what.
+- [Develop](../guides/develop.md) gets the engine built on your machine.

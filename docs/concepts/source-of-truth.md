@@ -1,60 +1,64 @@
-# Source of truth
+# The best copy wins, and the rule is short
 
-Every duplicate group elects one member as the version that represents the
-photo: the highest-quality original among them.
+Each group of copies elects one file to stand for the photo. The code calls it the
+source of truth. It is the one `pack` keeps and `export` converts.
 
-## Format hierarchy
+## One election
 
-Format decides first, in descending order:
+You have three files of the same shot: a 25 MB CR2 from the camera, an 8 MB JPEG, and
+a 3 MB HEIC.
 
-```text
-RAW (.cr2, .cr3, .nef, .arw, .orf, .raf, .rw2, .dng)
-  > TIFF (.tiff, .tif)
-    > PNG (.png)
-      > JPEG (.jpg, .jpeg)
-        > HEIC (.heic, .heif)
-          > WebP (.webp)
-```
+The CR2 wins. A RAW file holds what the sensor saw, and the two others were made from
+it. The JPEG and the HEIC stay in your folders, and out of the archive.
 
-A RAW always beats a JPEG of the same photo; a JPEG always beats a HEIC.
-
-## Tiebreakers
-
-Within one tier, the largest file wins. Size is the most reliable proxy for
-"least compressed" between two files of the same format.
-
-Still tied, the oldest modification time wins. The earliest file is the more
-likely original, a later one the more likely re-export. This is a weak
-signal and is only reached when size is inconclusive.
-
-## The election
+## Format first, then size, then age
 
 ```text
-duplicate group
-    │
-    ▼
-sort by format quality tier
-    │
-    ▼
-same tier → largest file size
-    │
-    ▼
-still tied → oldest mtime
-    │
-    ▼
-winner = source of truth; the rest are duplicates
+a group of copies
+        │
+        ▼
+the best format
+        │ several?
+        ▼
+the largest file
+        │ still several?
+        ▼
+the oldest file
+        │
+        ▼
+source of truth
 ```
 
-The winner is the file both `photopack pack` (copied unmodified) and
-`photopack export` (converted to HEIC) act on. The others are excluded from
-both.
+1. **Format**, because it says how much was thrown away.
 
-## Worked examples
+    | Rank | Format | Extensions                                                     |
+    | ---- | ------ | -------------------------------------------------------------- |
+    | 1    | RAW    | `.cr2`, `.cr3`, `.nef`, `.arw`, `.orf`, `.raf`, `.rw2`, `.dng` |
+    | 2    | TIFF   | `.tiff`, `.tif`                                                |
+    | 3    | PNG    | `.png`                                                         |
+    | 4    | JPEG   | `.jpg`, `.jpeg`                                                |
+    | 5    | HEIC   | `.heic`, `.heif`                                               |
+    | 6    | WebP   | `.webp`                                                        |
 
-| Group | Files                                 | Elected    | Why                        |
-| ----- | ------------------------------------- | ---------- | -------------------------- |
-| A     | CR2 (25 MB), JPEG (8 MB), HEIC (3 MB) | CR2        | RAW beats every other tier |
-| B     | JPEG (12 MB), JPEG (4 MB)             | JPEG 12 MB | Same tier, larger file     |
-| C     | HEIC (5 MB), JPEG (8 MB)              | JPEG 8 MB  | JPEG tier beats HEIC tier  |
-| D     | TIFF (45 MB), DNG (30 MB)             | DNG        | RAW tier beats TIFF tier   |
-| E     | CR2 (25 MB), DNG (30 MB)              | DNG 30 MB  | Both RAW tier, larger file |
+2. **Size**, because the larger of two files in one format was usually compressed less.
+3. **Age**, by modification time, because a re-export comes after its original. This is
+   a weak sign, so it is asked last.
+
+## More elections
+
+| Copies                | Elected        | Why                                |
+| --------------------- | -------------- | ---------------------------------- |
+| JPEG 12 MB, JPEG 4 MB | The 12 MB JPEG | Same format, larger file           |
+| HEIC 5 MB, JPEG 8 MB  | The JPEG       | JPEG ranks above HEIC              |
+| TIFF 45 MB, DNG 30 MB | The DNG        | RAW ranks above TIFF, even smaller |
+| CR2 25 MB, DNG 30 MB  | The DNG        | Both are RAW, the DNG is larger    |
+
+## Where it stops
+
+The rule reads the format, the size and the date of a file. It does not look at the
+picture, so an edited JPEG loses to the RAW it came from.
+
+## Next
+
+- [Pack and export](pack-and-export.md) shows what happens to the winner.
+- [Deduplication](deduplication.md) explains how the group was formed.

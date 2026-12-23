@@ -1,71 +1,57 @@
-# Testing
+# Test a change
 
-Three layers: unit tests beside the code, integration tests over a
-subsystem, and end-to-end tests that drive the whole pipeline through the
-public `Vault` API.
+Run the suite, put your test in the right place, and make the photos it needs without
+adding an image to the repository.
 
-## The count
-
-388 tests across the workspace, measured on 2026-09-02 with
-`cargo test --workspace` on macOS.
-
-| Where                  | Count | Kind                             |
-| ---------------------- | ----- | -------------------------------- |
-| `photopack-core`, unit | 238   | Colocated in the source modules  |
-| `photopack-cli`, unit  | 28    | Dashboard logic                  |
-| `photopack-core`, e2e  | 122   | `crates/core/tests/vault_e2e.rs` |
-
-macOS-only HEIC tests are gated with `#[cfg(target_os = "macos")]`, so a
-Linux run reports fewer and that is expected, not a regression.
-
-## Where they live
-
-Unit tests sit in a `#[cfg(test)]` module at the bottom of the file they
-cover, under `crates/core/src/**` and `crates/cli/src/**`. Every end-to-end
-test lives in the single file `crates/core/tests/vault_e2e.rs` and exercises
-the full `Vault` surface: scan, match, rank, pack sync, HEIC export.
-
-The per-module breakdown is the test tree itself. `cargo test` prints it; no
-document mirrors it, because a mirrored listing goes stale within a week.
-
-## What the suite pins
-
-- Schema safety. Version tracking on a fresh database, on reopen, on a
-  pre-versioning upgrade, on rejection of a future version, and on a
-  repeated migrate. Structure pinning of tables, indexes, columns and the
-  SQL snapshot. Foreign-key enforcement. Data surviving close and reopen.
-  All of it for the catalog and for the pack manifest alike.
-- No false positives. Structurally different photos (gradient against
-  checkerboard against stripes, varying resolutions, colour-shifted variants)
-  are never grouped. This is the regression class the e2e suite is built
-  around.
-- The matching safeguards, each as a named case rather than incidental
-  behaviour: dual-hash consensus, the near-certain EXIF threshold of 2 bits,
-  and the sequential-shot filter.
-- Quality preservation across every format tier combination, and the pack
-  replacing a lower-quality file when a better one becomes the source of
-  truth.
-- Platform gating around `sips`.
-
-## The e2e fixture technique
-
-No binary fixture ships with the suite. Images are generated with the
-`image` crate into `tempfile` directories, using structurally distinct
-patterns so their perceptual hashes stay apart. Colour-only differences are
-not enough, and a test that relies on them will pass for the wrong reason.
-
-Cross-format cases use `create_file_with_jpeg_bytes()`, which writes JPEG
-bytes into a file named `.cr2`, `.heic` or `.dng`. The scanner assigns
-format from the extension and hashing works on raw bytes, so the RAW and
-HEIC paths are exercised without a RAW or HEIC encoder anywhere in the
-build.
-
-## Running them
+## Run the tests
 
 ```bash
 cargo test --workspace        # everything
-cargo test -p photopack-core  # core unit and e2e
+cargo test -p photopack-core  # the core alone
 ```
 
-The lint and format gates are not testing; they are
-[Developing](develop.md)'s.
+On macOS, on 2026-09-02, that was 388 tests:
+
+| Where                            | Tests | What they cover                        |
+| -------------------------------- | ----- | -------------------------------------- |
+| `crates/core/src/`               | 238   | One module each, beside its code       |
+| `crates/core/tests/vault_e2e.rs` | 122   | Whole runs, through `Vault`            |
+| `crates/cli/src/`                | 28    | The figures and order of the dashboard |
+
+Linux runs fewer, because the HEIC tests need `sips` and are compiled only on macOS.
+
+## Put your test in the right place
+
+- **One function or one module?** In the `#[cfg(test)]` module at the end of the same file.
+- **Scan, match, elect, pack or export together?** In `crates/core/tests/vault_e2e.rs`. It
+  uses `Vault`, as the command does.
+
+## Make the photos you need
+
+No image is stored in the repository. A test draws its own with the `image` crate, in a
+temporary folder.
+
+**Make different photos differ in shape, not in color.** A gradient, a checkerboard,
+stripes. The hash is taken in gray, so a red square and a blue one can look the same to
+it, and your test would pass for the wrong reason.
+
+**Need a RAW or a HEIC?** Use `create_file_with_jpeg_bytes()`. It writes JPEG data in a
+file named `.cr2`, `.heic` or `.dng`. The scanner trusts the extension, so the file takes
+the RAW or HEIC path with no encoder for either.
+
+## What must never break
+
+- **Different photos are never grouped.** This is the mistake that could cost someone a
+  photo, so the end-to-end suite is built around it.
+- **Each safeguard has its own test:** both hashes must agree, 2 bits at most after an EXIF
+  match, and shots taken seconds apart stay apart.
+- **The better format wins**, for every pair of ranks, and replaces the lesser one in the
+  pack.
+- **The two databases survive.** New, reopened, from before versions, from a later version:
+  the catalog's tables, columns and indexes are pinned.
+- **Without `sips`, export fails clearly.**
+
+## Next
+
+- [Matching rules](../reference/matching-rules.md) lists the thresholds a test can sit on.
+- [Develop](develop.md#what-goes-with-a-change) says what else to send with the change.

@@ -1,36 +1,32 @@
 # Formats
 
-Which files the scanner picks up, and which of them get a perceptual hash.
+What photopack reads, how it compares each format, and what it writes. A file is
+recognized by its extension.
 
-## Scan and analysis
+## What it reads
 
-| Category | Formats                                | Perceptual hash            |
-| -------- | -------------------------------------- | -------------------------- |
-| RAW      | CR2, CR3, NEF, ARW, ORF, RAF, RW2, DNG | No, SHA-256 and EXIF only  |
-| Lossless | TIFF, PNG                              | Yes                        |
-| Lossy    | JPEG, HEIC, WebP                       | JPEG and WebP yes, HEIC no |
+| Format | Extensions                                                     | Compared by         |
+| ------ | -------------------------------------------------------------- | ------------------- |
+| RAW    | `.cr2`, `.cr3`, `.nef`, `.arw`, `.orf`, `.raf`, `.rw2`, `.dng` | SHA-256, EXIF       |
+| TIFF   | `.tif`, `.tiff`                                                | SHA-256, EXIF, look |
+| PNG    | `.png`                                                         | SHA-256, EXIF, look |
+| JPEG   | `.jpg`, `.jpeg`                                                | SHA-256, EXIF, look |
+| HEIC   | `.heic`, `.heif`                                               | SHA-256, EXIF       |
+| WebP   | `.webp`                                                        | SHA-256, EXIF, look |
 
-`PhotoFormat::supports_perceptual_hash()` is the gate. HEIC and RAW are
-excluded from it because their decoders hang on some files; those formats
-are still fully indexed by SHA-256 and EXIF, and phases 2 and 5 of the
-matching pipeline exist so they still land in the right group.
+"Look" is the [perceptual hash](matching-rules.md#from-image-to-hash). RAW and HEIC have
+none, because the `image` crate cannot decode them here.
+`PhotoFormat::supports_perceptual_hash()` holds that list.
 
-The decode pipeline behind the supported formats, and why it is hand-rolled,
-are [Deduplication](../concepts/deduplication.md)'s.
+When copies compete, [the order of the formats](../concepts/source-of-truth.md) decides.
 
-## Export
+## What it writes
 
-| Output               | Command            | What it produces                                                            |
-| -------------------- | ------------------ | --------------------------------------------------------------------------- |
-| Original, unmodified | `photopack pack`   | Byte-for-byte copy in content-addressable layout `{hash[..2]}/{hash}.{ext}` |
-| HEIC (macOS)         | `photopack export` | `sips` conversion into `YYYY/MM/DD/`, 2-3x smaller than JPEG                |
+| Command            | Output                           | Layout                     |
+| ------------------ | -------------------------------- | -------------------------- |
+| `photopack pack`   | The original file, byte for byte | `{hash[..2]}/{hash}.{ext}` |
+| `photopack export` | HEIC, made by `sips` on macOS    | `YYYY/MM/DD/<name>.heic`   |
 
-## Sources
+## Where photos can come from
 
-Local folders are the only scan source. The Google Photos API and NAS or SMB
-network storage are designed and not started.
-
-## Quality tiers
-
-Which of these formats wins when a group elects its best version is
-[Source of truth](../concepts/source-of-truth.md)'s, and lives nowhere else.
+Folders your computer can open. There is no connection to an online photo service.
