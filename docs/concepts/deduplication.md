@@ -1,153 +1,85 @@
-# Deduplication
+# Three clues that two files are one photo
 
-Three independent signals decide that two files are the same photo. Each has
-a blind spot the other two cover.
+photopack compares files in three ways, because each way is blind to something another
+one sees. Knowing the three explains why two photos were grouped, or were not.
 
-## The three signals
+## One birthday, four files
 
-| Signal             | Detects                                  | Strength                                           | Limit                                  |
-| ------------------ | ---------------------------------------- | -------------------------------------------------- | -------------------------------------- |
-| SHA-256            | The same file copied                     | Exact, and fast (hardware-accelerated on ARM)      | Blind to format conversion             |
-| EXIF triangulation | The same capture (date and camera model) | Links RAW to JPEG to HEIC reliably                 | Some tools strip EXIF; scans have none |
-| Perceptual hash    | The same visual content                  | Survives recompression, format change, small crops | Can fire on very similar photos        |
+| File                   | What it is                                                   |
+| ---------------------- | ------------------------------------------------------------ |
+| `iCloud/IMG_4021.HEIC` | The original, from the phone                                 |
+| `usb/IMG_4021.HEIC`    | A plain copy of it                                           |
+| `Photos/birthday.jpg`  | A JPEG export, with its date kept                            |
+| `Photos/from-chat.jpg` | The JPEG after a chat app compressed it and removed its date |
 
-### SHA-256
+- **The bytes** (SHA-256) join the two HEIC files. They are identical, so there is no
+  doubt.
+- **The moment** (EXIF) joins the HEIC and `birthday.jpg`: same date and time, same
+  camera model.
+- **The look** (a perceptual hash) joins the two JPEG files. The date is gone, but the
+  picture is the same.
 
-A cryptographic hash of the whole file: two files that share it are
-byte-identical. It is streamed through a 64 KB buffer, accelerated on ARM
-through the `sha2` `asm` feature, and parallelised with `rayon`. A RAW and
-its JPEG export share nothing here.
+The groups overlap, so they become one group of four.
 
-### EXIF triangulation
+## What each clue misses
 
-Capture date and time (with sub-second precision when the file carries it),
-plus camera make and model. A match on both is strong evidence that a RAW, a
-JPEG and a HEIC came from one shutter press.
+| Clue            | Says yes when                      | Is blind to                               |
+| --------------- | ---------------------------------- | ----------------------------------------- |
+| SHA-256         | The files are identical            | The same photo in another format          |
+| EXIF            | Date and camera model are the same | Files whose EXIF is missing or unreadable |
+| Perceptual hash | The images look the same           | HEIC and RAW, which are not decoded here  |
 
-### Perceptual hash
+## A look, reduced to 64 bits
 
-Two 64-bit hashes are computed per image and both are stored. aHash compares
-each pixel to the mean brightness and resists contrast changes; it lives in
-the catalog's `phash` column. dHash reads the gradient between adjacent
-pixels and is better at composition.
+Each image is shrunk to 9 by 8 gray pixels, and two hashes are taken from it. The first
+(aHash) compares each pixel with the average brightness. The second (dHash) compares
+each pixel with its neighbor.
 
-Matching requires dual-hash consensus: both must fall within threshold. The
-two algorithms are sensitive to different features, so demanding both cuts
-false positives sharply. When only one hash exists (a cross-format pair
-where the HEIC or RAW side has none), the single available hash must clear
-the stricter High threshold instead.
+Two photos look the same when few bits differ in **both** hashes. The two react to
+different things, so asking for both removes most false matches. The limits are tight on
+purpose, 3 bits out of 64 at most: a missed copy costs you some space, a wrong match
+could cost you a photo.
 
-Hamming distance is the measure: the count of differing bits between two
-64-bit hashes, lower being closer.
+## A burst is not a duplicate
 
-### The decode pipeline
+Three shots of the candles, two seconds apart, are nearly the same image. They are three
+photos. When two photos come from the same camera model and were taken up to 60 seconds
+apart, but not at the same instant, looking alike is not enough. A true copy keeps the
+exact time.
 
-Hand-rolled, replacing `img_hash`
-([ADR-001](../decisions/001-custom-ahash-dhash-over-img-hash.md)):
+## Five passes, from certain to likely
 
-- JPEG goes through `turbojpeg`, which decodes directly to grayscale
-  (GRAY, one byte per pixel, chroma skipped entirely). Decoding is
-  full-resolution and must stay so: DCT-scaled intermediates of an original
-  and its recompression diverge past the threshold
-  ([ADR-002](../decisions/002-full-resolution-decode-no-dct-scaling.md)).
-- PNG, TIFF and WebP go through the `image` crate to RGB, resize to 9×8,
-  then a manual BT.601 conversion over the 72 remaining pixels.
-- Both paths apply EXIF orientation before the resize. iPhone originals
-  store landscape pixels with a rotation tag while exports rotate the pixels
-  and clear it; without the correction the same photo hashes to a distance
-  around 33 out of 64.
-- Both paths reduce to 9×8 with `fast_image_resize`, which uses SSE4.1,
-  AVX2 or NEON.
+1. **Same bytes** make a group.
+2. **Same moment** makes a group, after the images that can be compared are compared.
+3. **Same look** is tried for each photo that is still alone.
+4. **Groups that overlap** are merged, unless their other members look different. Without
+   that check, one ambiguous photo would chain unrelated groups together.
+5. **A lone HEIC or RAW** joins a group that shares its date and camera.
 
-`turbojpeg` is a default feature and can be switched off with
-`--no-default-features`, leaving a pure-Rust path for a WASM build.
+The fifth pass closes a hole. In pass 2, two JPEG versions can fail the strict
+comparison and leave their HEIC alone. Pass 3 may still group the JPEG files, but it
+cannot see a HEIC. Pass 5 puts it back.
 
-## Confidence levels
-
-| Level        | Meaning                                                    |
-| ------------ | ---------------------------------------------------------- |
-| Certain      | Byte-identical SHA-256                                     |
-| Near-certain | Strong EXIF match, or a perceptual distance of 2 or less   |
-| High         | EXIF match validated by a perceptual distance of 2 or less |
-| Probable     | Perceptual match at distance 3                             |
-| Low          | Reserved for future heuristics                             |
-
-Thresholds are deliberately tight: true cross-format duplicates land at
-distance 0 to 2, and distinct photos at 3 or more.
-
-## The five phases
-
-### Phase 1: exact matches
-
-Group by SHA-256. Byte-identical files, confidence Certain.
-
-### Phase 2: EXIF triangulation, visually filtered
-
-Cluster all photos, grouped or not, by EXIF signature (date plus camera
-model). Perceptual hashes then act as a strict filter at the near-certain
-threshold of 2 bits: a member whose hash fails pairwise validation is
-removed, which is how burst and sequential shots from one camera are thrown
-out. Members with no hash at all (HEIC and RAW) are kept, because EXIF is
-the best signal they have.
-
-Confidence is High when visual validation passed, near-certain when the
-group rests on EXIF alone. Overlap with phase 1 groups is left to phase 4.
-
-### Phase 3: perceptual similarity
-
-Compare each ungrouped photo against all photos, including already-grouped
-ones, so a cross-format variant can still join a group formed in phase 1.
-The comparison is dual-hash consensus, or the stricter High threshold alone
-when one hash is missing. A BK-tree does the nearest-neighbour search.
-
-A sequential shot filter rejects a match when both photos share a camera
-model and their EXIF dates are 1 to 60 seconds apart without being
-identical. True duplicates always carry the identical capture instant; burst
-frames differ by seconds and can still hash identically at 9×8.
-
-Confidence ranges from Probable to near-certain with the distance.
-
-### Phase 4: transitive merge
-
-Overlapping groups merge only after cross-group visual validation: at least
-one pair of exclusive members, one from each side, must be perceptually
-close. Without it a bridge photo chains unrelated groups into one cascading
-false merge. The merged group takes the lowest confidence of the two.
-
-### Phase 5: EXIF orphan sweep
-
-After the merge, an ungrouped photo with no perceptual hash is attached to a
-group when it shares an EXIF key (date plus camera) with one of its
-members.
-
-This closes one specific hole. Phase 2 forms an EXIF group holding both
-hashable and non-hashable members; its hashable members fail the strict
-dual-hash validation and are removed; the HEIC or RAW member is left alone
-and dropped as a singleton. Phase 3 then regroups the hashable members at
-Probable confidence, but the non-hashable one is invisible to it. Phase 5
-puts it back.
+Each group carries a confidence level. A merged group keeps the lowest of its parts,
+since a chain is as sure as its weakest link.
 
 ## Phash version tracking
 
-`PHASH_VERSION` in `lib.rs` names the version of the hashing algorithm. When
-it changes, the next scan clears every cached perceptual hash from the
-catalog and resets every file mtime.
+`PHASH_VERSION`, in `crates/core/src/lib.rs`, names the current way of computing the
+hashes. Hashes computed in two different ways cannot be compared. So when the version
+changes, the next scan clears every stored hash and computes it again.
 
-Resetting the mtimes is not optional: the incremental scan skips files whose
-mtime is unchanged, so clearing hashes alone would leave those files
-permanently unhashed. With both cleared, full recomputation happens on the
-next scan.
+It also resets every stored modification time. Without that, the scan would see
+unchanged files, skip them, and leave them with no hash for good.
 
-## Two-phase hashing
+## Where it stops
 
-Scanning avoids image decoding wherever it can.
+photopack never looks inside a RAW or HEIC file. If its EXIF date is missing or cannot
+be read, only an identical copy will be matched.
 
-1. SHA-256 and EXIF for every new file, in parallel. This is I/O-bound, on
-   the order of 10 to 50 ms per file.
-2. Group those results by SHA-256. Only one representative per exact-duplicate
-   set needs a perceptual hash, and any hash already in the catalog is
-   reused.
-3. Perceptual hashing for that unique content only, in parallel.
+## Next
 
-Four copies of one photo therefore cost one decode. Re-scanning after a new
-exact duplicate appears costs none at all.
+- [Source of truth](source-of-truth.md) picks the winner of the group you just built.
+- [Matching rules](../reference/matching-rules.md) gives every threshold and exception.
+- [ADR-002](../decisions/002-full-resolution-decode-no-dct-scaling.md) tells of a
+  speedup that was tried three times, and broke matching each time.

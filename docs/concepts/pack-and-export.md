@@ -1,83 +1,90 @@
-# Pack and export
+# One copy to keep, one to make again
 
-Two outputs with opposite natures: an archive you must be able to trust
-forever, and a product you regenerate at will. The split is
-[ADR-003](../decisions/003-pack-export-split-content-addressable.md).
+`pack` builds an archive you keep. `export` makes a small library you can throw away and
+make again. Both start from the same photos: the best of each group, and every photo that
+has no copy.
 
-## Pack, the lossless archive
+## The same photo, written twice
 
-`photopack pack <path>` copies every source-of-truth file, byte for byte,
-into a content-addressable store. It is permanent: removing a source later
-does not remove what the pack already holds.
+`photopack pack ~/PhotoArchive` copies the elected `birthday.jpg` byte for byte. Its
+SHA-256 becomes its name:
 
-- A file is named by its SHA-256 with a two-character shard,
-  `{hash[..2]}/{hash}.{ext}`. Deduplication is structural (the same hash is
-  the same file), so no collision handling is needed.
-- An embedded SQLite manifest at `.photopack/manifest.sqlite` maps each hash
-  back to its metadata: original filename, format, size, EXIF.
-- For each duplicate group only the source of truth is copied; ungrouped
-  photos are copied as they are.
-- When a better format becomes the source of truth, its hash-named file is
-  written alongside and the entries no longer in the desired hash set are
-  cleaned out through the manifest.
-- Re-running skips any file whose hash-named target already exists.
-- `set_vault_path` stores the destination in the catalog and registers the
-  pack directory as a scan source, idempotently. `photopack pack` with no
-  argument re-syncs the stored path.
-
-The copy is parallel, through `rayon`.
-
-## Export, the compressed library
-
-`photopack export <path>` converts the same selection (source of truth plus
-ungrouped photos) into HEIC. It reads from the catalog, meaning the source
-directories; a pack is never required, and export never touches one.
-
-The destination is not persisted. It is given on every run, deliberately: an
-export is disposable output.
-
-1. Select the photos.
-2. Compute a date for each, from EXIF capture date, falling back to mtime.
-3. Build the target path, `<dir>/YYYY/MM/DD/<stem>.heic`. Date and stem keep
-   photos apart without a collision scheme.
-4. Skip the file when a `.heic` already exists there, which is what makes a
-   re-export incremental.
-5. Convert in parallel through `rayon`.
-6. Emit progress events: start, converted, skipped, complete.
-
-## HEIC, and why `sips`
-
-HEIC is a HEIF container carrying HEVC (H.265) compression, the default
-photo format on Apple devices since iOS 11. It is 2 to 3 times smaller than
-JPEG at equivalent visual quality, and it preserves EXIF and ICC profiles.
-
-Conversion shells out to the macOS `sips` command:
-
-```rust
-Command::new("sips")
-    .arg("-s").arg("format").arg("heic")
-    .arg("-s").arg("formatOptions").arg(quality.to_string())
-    .arg(&source)
-    .arg("--out").arg(&target)
-    .output()?;
+```text
+PhotoArchive/
+  9f/
+    9f3c…e1.jpg
+  .photopack/
+    manifest.sqlite
 ```
 
-`sips` ships with every macOS install, so it costs no dependency. It drives
-Apple's VideoToolbox hardware H.265 encoder (the same encoder iCloud Photos
-uses, at original dimensions with no downscaling), and it converts anything
-macOS can decode, RAW included.
+`photopack export ~/SmallPhotos` converts the same photo to HEIC, under the day it was
+taken:
 
-The cost is the platform. On anything but macOS, `photopack export` returns
-`SipsNotAvailable`. Code paths that call it are gated with
-`#[cfg(target_os = "macos")]`.
+```text
+SmallPhotos/
+  2024/06/15/
+    birthday.heic
+```
 
-## Quality
+The first is safe and hard to browse. The second is easy to browse and compressed. That
+is why they are [two commands](../decisions/003-pack-export-split-content-addressable.md).
 
-`--quality` takes 0 to 100 and defaults to 85.
+## Pack: the content is the name
 
-| Quality | Size against JPEG | Visible difference             | Use             |
-| ------- | ----------------- | ------------------------------ | --------------- |
-| 95      | ~40% smaller      | None                           | Archival        |
-| 85      | ~60% smaller      | Effectively none               | The default     |
-| 75      | ~70% smaller      | Barely perceptible             | Maximum savings |
-| 50      | ~80% smaller      | Noticeable on close inspection | Not recommended |
+- **No name can clash.** Two photos named `IMG_0001.jpg` have different contents, so they
+  get different names. The full path is `{hash[..2]}/{hash}.{ext}`.
+- **The original name is not lost.** `.photopack/manifest.sqlite` records it, with the
+  format, the size, the date and the camera.
+- **The address is remembered.** After the first run, `photopack pack` alone writes to
+  the same place.
+- **The archive is also a source.** Its folder is registered for scanning, so its photos
+  stay known if you later delete the folders they came from.
+- **It follows your library.** When a better version of a photo appears, pack writes it
+  and removes the one it replaces.
+
+> [!WARNING]
+> Pack removes from the archive what the catalog does not know. After `photopack rm`, run
+> `photopack scan` before the next `photopack pack`. With a new catalog, add
+> the archive with `photopack add`, then scan.
+
+## Export: small, dated, disposable
+
+- **The date** is the EXIF date, or the modification time when there is none.
+- **A photo already there is skipped**, so a second export only adds what is new. To
+  apply another quality, export to an empty folder.
+- **The address is never remembered.** You give it each time, because an export can go
+  anywhere.
+- **It needs no pack.** It reads from the folders you added.
+
+Two different photos with the same name and the same day get the same path, so only one
+of them is kept. If you use two cameras that number their files alike, compare the counts.
+
+A photo that cannot be copied or converted is left out of the counts, with no message.
+When copied or converted, plus skipped, is less than the total, that is why.
+
+## Why HEIC, and why `sips`
+
+HEIC uses HEVC compression, and keeps more detail than JPEG at the same size. macOS ships
+a converter, `sips`, which photopack calls once per photo. That adds no dependency, and
+`sips` reads what macOS can read, RAW included.
+
+The price is the platform: `sips` exists only on a Mac. Elsewhere, `export` stops with
+`sips command not available: this feature requires macOS`.
+
+## Choosing a quality
+
+`--quality` goes from 0 to 100, and starts at 85. The figures are estimates to help you
+choose. This repository does not measure them.
+
+| Quality | Size against JPEG | What you may see            | Good for        |
+| ------- | ----------------- | --------------------------- | --------------- |
+| 95      | About 40% smaller | Nothing                     | Archiving       |
+| 85      | About 60% smaller | Almost nothing              | Most libraries  |
+| 75      | About 70% smaller | Very little                 | Saving the most |
+| 50      | About 80% smaller | Loss, when you look closely | Not recommended |
+
+## Next
+
+- [Commands](../reference/cli.md) has the arguments of both.
+- [ADR-003](../decisions/003-pack-export-split-content-addressable.md) tells what the
+  split replaced, and what it costs.

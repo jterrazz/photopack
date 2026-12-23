@@ -1,52 +1,60 @@
-# CLI
+# Commands
 
-One binary, `photopack`, with a flat command set and no nested subcommands.
-Flags and help text belong to `photopack --help`; this page carries the
-families and the invariants help does not state.
+Every `photopack` command, what it changes, and what it promises. `photopack --help`
+prints the arguments.
 
-## Command families
+## The commands
 
-| Family     | Commands                          | Role                                               |
-| ---------- | --------------------------------- | -------------------------------------------------- |
-| Sources    | `add <path>`, `rm <path>`, `scan` | Register folders and index their photos            |
-| Inspection | `status`, `ls`, `ls --dupes [id]` | Dashboard, files table, duplicate groups           |
-| Pack       | `pack [<path>]`                   | Lossless content-addressable archive               |
-| Export     | `export <path> [--quality N]`     | Compressed HEIC library, macOS, default quality 85 |
+| Command                       | What it does                                                    |
+| ----------------------------- | --------------------------------------------------------------- |
+| `add <path>`                  | Registers a folder. Reads nothing yet                           |
+| `rm <path>`                   | Forgets a folder and its photos. The files stay                 |
+| `scan`                        | Indexes every registered folder and finds the copies            |
+| `status`                      | Prints the dashboard                                            |
+| `ls`                          | Lists every photo, with its group and role                      |
+| `ls --dupes`                  | Lists the groups of copies                                      |
+| `ls --dupes <id>`             | Shows one group, with the elected file marked `[SOURCE]`        |
+| `pack [<path>]`               | Copies the best originals into the archive                      |
+| `export <path> [--quality N]` | Converts them to HEIC, on macOS. `N` is 0 to 100, 85 by default |
 
-Every command accepts `--catalog <path>`; without it the catalog is
-`~/.photopack/catalog.db`.
+To use another catalog than `~/.photopack/catalog.db`, put `--catalog <path>` before the
+command: `photopack --catalog ~/work.db status`.
 
-## Invariants
+The folder given to `pack` or `export` must exist already.
 
-- Sources are never touched. `scan` reads, and `rm` removes only catalog
-  metadata: the source's photos, plus any group left empty or without a
-  source of truth. A file on disk is never modified or deleted.
-- `add` registers, `scan` indexes. Adding a source does not scan it. `scan`
-  walks every registered source, hashes, runs the
-  [five-phase pipeline](../concepts/deduplication.md), elects a source of truth per
-  group, and shows an `indicatif` progress bar.
-- Scan is incremental and self-healing. Only files whose mtime changed are
-  processed, files that disappeared from disk are removed from the catalog,
-  and duplicate groups are rebuilt from scratch each time for correctness.
-- `ls` shows roles. Each file with its source, format, size, group ID, role
-  (best copy, duplicate, unique) and pack eligibility, sorted by group with
-  the source of truth first and blank rows between groups. `--dupes` lists
-  the groups, `--dupes <id>` details one and marks its elected version.
-- `pack` is the permanent archive, `export` is disposable output, and their
-  asymmetry is deliberate; [Pack and export](../concepts/pack-and-export.md)
-  carries both.
+## What they promise
 
-## Dashboard
+- **`add` and `rm` touch no photo.** They edit the catalog. `rm` also drops the groups
+  whose elected photo was in that folder, until the next scan.
+- **`scan` reads only what changed.** It uses the modification time. It also forgets the
+  files that disappeared, and rebuilds every group.
+- **`pack` remembers its folder, `export` does not.**
+  [Pack and export](../concepts/pack-and-export.md) says why, and what each removes or skips.
 
-`photopack status` prints three things: an overview (photo count, unique
-count, duplicate groups, disk usage, estimated savings, source count, pack
-path), a per-source table (photos, total size, last scanned), and the pack
-destination.
+## The dashboard
 
-`photopack ls` prints the files table itself. Tables are drawn with
-`comfy-table`.
+`photopack status` prints an overview, then one row per folder.
 
-The logic behind the dashboard is extracted from the printing:
-`StatusData`, `compute_aggregates`, `compute_source_stats`,
-`sort_photos_for_display` and their neighbours are plain functions, which is
-what lets them be unit-tested without capturing stdout.
+| Overview     | Meaning                                       |
+| ------------ | --------------------------------------------- |
+| `Photos`     | Files indexed                                 |
+| `Unique`     | Files left once the duplicates are taken away |
+| `Groups`     | Photos that have several copies               |
+| `Duplicates` | Copies that were not elected                  |
+| `Disk Usage` | Size of all the files                         |
+| `Savings`    | Size of the duplicates                        |
+| `Sources`    | Folders registered                            |
+| `Vault`      | Where the pack goes, or `not configured`      |
+
+Each folder shows its photos, their size and its last scan.
+
+## The list of files
+
+`photopack ls` puts the groups first, each with its elected file on top. `Role` is one
+of three:
+
+| Role        | Meaning                     | Packed |
+| ----------- | --------------------------- | ------ |
+| `Best Copy` | Elected in its group        | Yes    |
+| `Duplicate` | Another version was elected | No     |
+| `Unique`    | Has no copy                 | Yes    |
