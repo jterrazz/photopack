@@ -1,8 +1,5 @@
 # Agent brief: photopack
 
-**Read [the constitution](CONSTITUTION.md) first.** It says what the maintainer expects of this project, and it wins
-over the code and every other page. Never edit it: when a task goes against it, stop and ask.
-
 A Rust workspace that deduplicates a photo library across formats, elects
 the best version of each photo, and writes it out twice: a lossless archive
 and a compressed HEIC library. This file routes into `docs/`; it does not
