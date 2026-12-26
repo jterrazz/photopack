@@ -147,7 +147,7 @@ pub fn run(vault: &Vault) -> Result<()> {
 
     // Sources table
     let mut sources_table = Table::new();
-    sources_table.load_preset(UTF8_FULL);
+    sources_table.load_style(UTF8_FULL);
     sources_table.set_content_arrangement(ContentArrangement::Dynamic);
     sources_table.set_header(vec![
         Cell::new("ID"),
