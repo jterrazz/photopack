@@ -2628,7 +2628,10 @@ fn test_pack_integrity_sha256_matches_filename() {
     // Hash the file content
     use sha2::{Digest, Sha256};
     let content = fs::read(&pack_files[0]).unwrap();
-    let hash = format!("{:x}", Sha256::digest(&content));
+    let hash: String = Sha256::digest(&content)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
 
     let filename = pack_files[0].file_stem().unwrap().to_string_lossy();
     assert_eq!(

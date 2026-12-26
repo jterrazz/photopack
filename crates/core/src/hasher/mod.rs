@@ -21,8 +21,8 @@ pub fn compute_sha256(path: &Path) -> std::io::Result<String> {
         hasher.update(&buf[..n]);
     }
 
-    let result = hasher.finalize();
-    Ok(format!("{:x}", result))
+    let digest = hasher.finalize();
+    Ok(digest.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
 #[cfg(test)]

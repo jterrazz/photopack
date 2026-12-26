@@ -51,7 +51,7 @@ You need Rust, and CMake with a C compiler to build the JPEG decoder.
 ```bash
 git clone https://github.com/jterrazz/photopack.git
 cd photopack
-cargo install --path crates/cli
+cargo install --locked --path crates/cli
 ```
 
 Then point it at your photos:

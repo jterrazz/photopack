@@ -11,6 +11,6 @@ path = "src/main.rs"
 photopack-core = { path = "../core" }
 clap = { version = "4", features = ["derive"] }
 anyhow = "1"
-indicatif = "0.17"
+indicatif = "0.18"
 chrono = "0.4"
-comfy-table = "7"
+comfy-table = "8"
