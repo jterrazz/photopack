@@ -12,15 +12,20 @@ each crate.
 | Tables        | `comfy-table`          | The dashboard and the list of files               |
 | Catalog       | `rusqlite` (`bundled`) | SQLite, with no system library to install         |
 | Images        | `image` 0.25           | PNG, TIFF, WebP, and JPEG when `turbojpeg` cannot |
-| JPEG          | `turbojpeg` 1.4        | libjpeg-turbo, an optional feature on by default  |
+| JPEG          | `turbojpeg` 1.5        | libjpeg-turbo, an optional feature on by default  |
 | Shrinking     | `fast_image_resize` 6  | The 9×8 image the hash is taken from              |
-| SHA-256       | `sha2` (`asm`)         | Identity of a file                                |
+| SHA-256       | `sha2`                 | Identity of a file                                |
 | EXIF          | `kamadak-exif`         | Date, camera, GPS, dimensions                     |
 | Parallel work | `rayon`                | Hashing, copying, converting                      |
 | Folders       | `walkdir`              | Walking a source, links followed                  |
 | Dates         | `chrono`               | The `YYYY/MM/DD` folders of an export             |
 | Serialization | `serde`                | The core's types, for another program to read     |
 | Errors        | `thiserror`, `anyhow`  | The core, then the command                        |
+
+`Cargo.lock` holds `zune-jpeg`, which `image` uses, at 0.5.12. Version 0.5.15 fills
+the missing part of a truncated JPEG in another way, so the same damaged file gets another
+hash. Moving it needs a higher `PHASH_VERSION`, and `cargo install` needs `--locked` to
+keep it.
 
 Two needs have no crate. The perceptual hashes are
 [computed here](../decisions/001-custom-ahash-dhash-over-img-hash.md), and HEIC comes from

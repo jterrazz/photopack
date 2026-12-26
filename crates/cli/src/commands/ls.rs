@@ -33,7 +33,7 @@ fn list_files(vault: &Vault) -> Result<()> {
         .collect();
 
     let mut files_table = Table::new();
-    files_table.load_preset(UTF8_FULL);
+    files_table.load_style(UTF8_FULL);
     files_table.set_content_arrangement(ContentArrangement::Dynamic);
     files_table.set_header(vec![
         Cell::new("File"),
