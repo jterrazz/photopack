@@ -71,6 +71,9 @@ cannot be linked today.
 - **An image is decoded once.** Four identical files share a SHA-256, so only one of
   them is opened as a picture.
 - **A JPEG is decoded to gray.** The hash needs no color, so color is never computed.
+- **The photo index is built once per matching run.** EXIF validation, visual matching,
+  group merging and orphan attachment share one lookup from catalog ID to photo. Each
+  EXIF group still compares only its own members.
 - **Comparing is a search, not a sweep.** A BK-tree finds the near neighbors of a
   photo without trying every pair.
 - **Memory stays flat.** SHA-256 reads a file through a 64 KB buffer, whatever its

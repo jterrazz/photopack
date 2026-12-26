@@ -83,6 +83,12 @@ pub struct MatchGroup {
     pub confidence: Confidence,
 }
 
+type PhotosById<'a> = HashMap<i64, &'a PhotoFile>;
+
+fn index_photos(photos: &[PhotoFile]) -> PhotosById<'_> {
+    photos.iter().map(|photo| (photo.id, photo)).collect()
+}
+
 /// Run the full matching pipeline on a set of photos.
 /// Returns groups of duplicate photos with confidence levels.
 pub fn find_duplicates(photos: &[PhotoFile]) -> Vec<MatchGroup> {
@@ -109,9 +115,10 @@ pub fn find_duplicates(photos: &[PhotoFile]) -> Vec<MatchGroup> {
     // Phase 4 will merge them.
     let empty_set = HashSet::new();
     let exif_groups = group_by_exif(photos, &empty_set);
-    let photo_map: HashMap<i64, &PhotoFile> = photos.iter().map(|p| (p.id, p)).collect();
+    // All remaining phases look up IDs in the same immutable catalog snapshot.
+    let photo_map = index_photos(photos);
     for group in exif_groups {
-        let validated = validate_with_perceptual_hash(&group.member_ids, photos);
+        let validated = validate_with_perceptual_hash(&group.member_ids, &photo_map);
 
         // Filter: keep members that either (a) passed visual validation, or
         // (b) lack perceptual hashes entirely (HEIC/RAW, where EXIF is our best signal), or
@@ -171,7 +178,7 @@ pub fn find_duplicates(photos: &[PhotoFile]) -> Vec<MatchGroup> {
     }
 
     // Phase 3: pHash/dHash Hamming distance, confidence Probable
-    let perceptual_groups = group_by_perceptual_hash(photos, &grouped_ids);
+    let perceptual_groups = group_by_perceptual_hash(photos, &photo_map, &grouped_ids);
     for group in perceptual_groups {
         for &id in &group.member_ids {
             grouped_ids.insert(id);
@@ -180,11 +187,11 @@ pub fn find_duplicates(photos: &[PhotoFile]) -> Vec<MatchGroup> {
     }
 
     // Phase 4: Merge overlapping groups (with cross-group visual validation)
-    let mut merged = merge_overlapping(&mut groups, photos);
+    let mut merged = merge_overlapping(&mut groups, &photo_map);
 
     // Phase 5: Attach orphaned non-phash photos to groups by EXIF match
     let final_grouped: HashSet<i64> = merged.iter().flat_map(|g| &g.member_ids).copied().collect();
-    attach_orphaned_by_exif(&mut merged, photos, &final_grouped);
+    attach_orphaned_by_exif(&mut merged, photos, &photo_map, &final_grouped);
 
     merged
 }
@@ -237,10 +244,9 @@ fn group_by_exif(photos: &[PhotoFile], excluded: &HashSet<i64>) -> Vec<MatchGrou
 /// Returns IDs of photos that are perceptually close to at least one other member.
 /// Uses NEAR_CERTAIN threshold (≤2 bits) for EXIF validation: only true duplicates pass.
 /// Sequential/burst shots (distance 3+) are rejected.
-fn validate_with_perceptual_hash(ids: &[i64], photos: &[PhotoFile]) -> HashSet<i64> {
+fn validate_with_perceptual_hash(ids: &[i64], photo_map: &PhotosById<'_>) -> HashSet<i64> {
     use confidence::PHASH_NEAR_CERTAIN_THRESHOLD;
 
-    let photo_map: HashMap<i64, &PhotoFile> = photos.iter().map(|p| (p.id, p)).collect();
     let mut valid = HashSet::new();
 
     for (i, &id_a) in ids.iter().enumerate() {
@@ -338,11 +344,12 @@ fn is_sequential_shot(a: &PhotoFile, b: &PhotoFile) -> bool {
 /// Sequential shot filter: rejects matches where both photos have the same camera
 /// model and EXIF dates 1-60 seconds apart (but not identical). True duplicates
 /// always have identical EXIF dates.
-fn group_by_perceptual_hash(photos: &[PhotoFile], excluded: &HashSet<i64>) -> Vec<MatchGroup> {
+fn group_by_perceptual_hash(
+    photos: &[PhotoFile],
+    photo_map: &PhotosById<'_>,
+    excluded: &HashSet<i64>,
+) -> Vec<MatchGroup> {
     use confidence::{PHASH_HIGH_THRESHOLD, PHASH_PROBABLE_THRESHOLD};
-
-    // Build lookup map for dhash access
-    let photo_map: HashMap<i64, &PhotoFile> = photos.iter().map(|p| (p.id, p)).collect();
 
     // Build BK-tree from ALL photos with a perceptual hash
     let mut tree = BkTree::new();
@@ -433,8 +440,7 @@ fn group_by_perceptual_hash(photos: &[PhotoFile], excluded: &HashSet<i64>) -> Ve
 /// Before merging, validates that the groups are visually related: at least one
 /// pair of exclusive members (one from each group) must have perceptual hashes
 /// within threshold. This prevents cascading false merges through bridge photos.
-fn merge_overlapping(groups: &mut Vec<MatchGroup>, photos: &[PhotoFile]) -> Vec<MatchGroup> {
-    let photo_map: HashMap<i64, &PhotoFile> = photos.iter().map(|p| (p.id, p)).collect();
+fn merge_overlapping(groups: &mut Vec<MatchGroup>, photo_map: &PhotosById<'_>) -> Vec<MatchGroup> {
     let mut merged: Vec<MatchGroup> = Vec::new();
 
     for group in groups.drain(..) {
@@ -456,7 +462,7 @@ fn merge_overlapping(groups: &mut Vec<MatchGroup>, photos: &[PhotoFile]) -> Vec<
             // exclusive members (one from each side) are perceptually close.
             let mut to_merge: Vec<usize> = Vec::new();
             for &idx in &overlap_indices {
-                if cross_group_validated(&group_set, &merged[idx], &photo_map) {
+                if cross_group_validated(&group_set, &merged[idx], photo_map) {
                     to_merge.push(idx);
                 }
             }
@@ -493,7 +499,7 @@ fn merge_overlapping(groups: &mut Vec<MatchGroup>, photos: &[PhotoFile]) -> Vec<
 fn cross_group_validated(
     new_set: &HashSet<i64>,
     existing: &MatchGroup,
-    photo_map: &HashMap<i64, &PhotoFile>,
+    photo_map: &PhotosById<'_>,
 ) -> bool {
     let existing_set: HashSet<i64> = existing.member_ids.iter().copied().collect();
 
@@ -543,10 +549,10 @@ fn cross_group_validated(
 fn attach_orphaned_by_exif(
     groups: &mut [MatchGroup],
     photos: &[PhotoFile],
+    photo_map: &PhotosById<'_>,
     grouped_ids: &HashSet<i64>,
 ) {
     // Build: a map from EXIF key to the first group index containing a photo with that key
-    let photo_map: HashMap<i64, &PhotoFile> = photos.iter().map(|p| (p.id, p)).collect();
     let mut exif_to_group: HashMap<String, usize> = HashMap::new();
     for (idx, group) in groups.iter().enumerate() {
         for &id in &group.member_ids {
@@ -687,6 +693,25 @@ mod tests {
     }
 
     // ── Phase 2: EXIF triangulation ──────────────────────────────
+
+    #[test]
+    fn test_exif_validation_compares_only_members_of_each_group_in_the_same_index() {
+        // The two groups share a look, but a match outside a group cannot validate its members.
+        let photos = [
+            make_photo(91, "a", Some(0)),
+            make_photo(7, "b", Some(u64::MAX)),
+            make_photo(700, "c", Some(1)),
+            make_photo(22, "d", Some(0)),
+            make_photo(55, "e", None),
+        ];
+        let by_id = index_photos(&photos);
+
+        assert_eq!(
+            validate_with_perceptual_hash(&[700, 22, 55], &by_id),
+            HashSet::from([700, 22])
+        );
+        assert!(validate_with_perceptual_hash(&[91, 7], &by_id).is_empty());
+    }
 
     #[test]
     fn test_exif_match_without_phash() {
@@ -914,7 +939,7 @@ mod tests {
             },
         ];
 
-        let merged = merge_overlapping(&mut groups, &photos);
+        let merged = merge_overlapping(&mut groups, &index_photos(&photos));
         assert_eq!(merged.len(), 1);
         assert_eq!(merged[0].member_ids.len(), 3);
         assert_eq!(merged[0].confidence, Confidence::High);
@@ -939,7 +964,7 @@ mod tests {
             },
         ];
 
-        let merged = merge_overlapping(&mut groups, &photos);
+        let merged = merge_overlapping(&mut groups, &index_photos(&photos));
         assert_eq!(merged.len(), 2);
     }
 
@@ -1085,7 +1110,7 @@ mod tests {
             },
         ];
 
-        let merged = merge_overlapping(&mut groups, &photos);
+        let merged = merge_overlapping(&mut groups, &index_photos(&photos));
         assert_eq!(merged.len(), 1, "Transitive chain should collapse to 1 group");
         assert_eq!(merged[0].member_ids.len(), 4);
         assert_eq!(merged[0].confidence, Confidence::High, "Worst confidence wins");
@@ -1114,7 +1139,7 @@ mod tests {
             },
         ];
 
-        let merged = merge_overlapping(&mut groups, &photos);
+        let merged = merge_overlapping(&mut groups, &index_photos(&photos));
         assert_eq!(merged.len(), 1, "Bridge group should merge the two disjoint groups");
         assert_eq!(merged[0].member_ids.len(), 4);
     }
@@ -1148,7 +1173,7 @@ mod tests {
             },
         ];
 
-        let merged = merge_overlapping(&mut groups, &photos);
+        let merged = merge_overlapping(&mut groups, &index_photos(&photos));
         assert_eq!(merged.len(), 1, "Single bridge touching all groups should merge everything");
         assert_eq!(merged[0].member_ids.len(), 6);
         assert_eq!(merged[0].confidence, Confidence::Probable);
@@ -1183,7 +1208,7 @@ mod tests {
             },
         ];
 
-        let merged = merge_overlapping(&mut groups, &photos);
+        let merged = merge_overlapping(&mut groups, &index_photos(&photos));
         assert_eq!(merged.len(), 2, "Two independent chains should stay separate");
     }
 
@@ -1207,7 +1232,7 @@ mod tests {
             },
         ];
 
-        let merged = merge_overlapping(&mut groups, &photos);
+        let merged = merge_overlapping(&mut groups, &index_photos(&photos));
         assert_eq!(merged.len(), 2, "Visually unrelated groups should NOT merge");
     }
 
@@ -1814,7 +1839,7 @@ mod tests {
             MatchGroup { member_ids: vec![1, 2], confidence: Confidence::Certain },
         ];
 
-        let merged = merge_overlapping(&mut groups, &photos);
+        let merged = merge_overlapping(&mut groups, &index_photos(&photos));
         assert_eq!(merged.len(), 1);
         assert_eq!(merged[0].member_ids.len(), 3);
     }
@@ -1834,7 +1859,7 @@ mod tests {
             MatchGroup { member_ids: vec![2, 4], confidence: Confidence::NearCertain },
         ];
 
-        let merged = merge_overlapping(&mut groups, &photos);
+        let merged = merge_overlapping(&mut groups, &index_photos(&photos));
         assert_eq!(merged.len(), 1, "Single bridge photo merges all");
         assert_eq!(merged[0].member_ids.len(), 4);
     }
@@ -1853,7 +1878,7 @@ mod tests {
             MatchGroup { member_ids: vec![2, 3], confidence: Confidence::High },
         ];
 
-        let merged = merge_overlapping(&mut groups, &photos);
+        let merged = merge_overlapping(&mut groups, &index_photos(&photos));
         assert_eq!(merged.len(), 1, "No phash on exclusive side: allow merge");
     }
 
