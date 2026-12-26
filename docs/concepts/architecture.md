@@ -71,6 +71,8 @@ cannot be linked today.
 - **An image is decoded once.** Four identical files share a SHA-256, so only one of
   them is opened as a picture.
 - **A JPEG is decoded to gray.** The hash needs no color, so color is never computed.
+- **Exact matching borrows the stored SHA-256 values.** Only the matching ID lists
+  survive into the next phase. The hash table is released before EXIF grouping.
 - **The photo index is built once per matching run.** EXIF validation, visual matching,
   group merging and orphan attachment share one lookup from catalog ID to photo. Each
   EXIF group still compares only its own members.

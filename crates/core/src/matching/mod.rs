@@ -99,11 +99,10 @@ pub fn find_duplicates(photos: &[PhotoFile]) -> Vec<MatchGroup> {
     let mut groups: Vec<MatchGroup> = Vec::new();
 
     // Phase 1: Exact SHA-256 match, confidence Certain
-    let sha_groups = group_by_sha256(photos);
-    for members in sha_groups.values() {
-        if members.len() >= 2 {
+    for member_ids in group_by_sha256(photos).into_values() {
+        if member_ids.len() >= 2 {
             groups.push(MatchGroup {
-                member_ids: members.iter().map(|p| p.id).collect(),
+                member_ids,
                 confidence: Confidence::Certain,
             });
         }
@@ -197,10 +196,10 @@ pub fn find_duplicates(photos: &[PhotoFile]) -> Vec<MatchGroup> {
 }
 
 /// Phase 1: Group photos by identical SHA-256 hash.
-fn group_by_sha256(photos: &[PhotoFile]) -> HashMap<String, Vec<&PhotoFile>> {
-    let mut map: HashMap<String, Vec<&PhotoFile>> = HashMap::new();
+fn group_by_sha256(photos: &[PhotoFile]) -> HashMap<&str, Vec<i64>> {
+    let mut map: HashMap<&str, Vec<i64>> = HashMap::new();
     for photo in photos {
-        map.entry(photo.sha256.clone()).or_default().push(photo);
+        map.entry(photo.sha256.as_str()).or_default().push(photo.id);
     }
     map
 }
@@ -663,6 +662,24 @@ mod tests {
         assert_eq!(groups.len(), 1);
         assert_eq!(groups[0].confidence, Confidence::Certain);
         assert_eq!(groups[0].member_ids.len(), 2);
+    }
+
+    #[test]
+    fn test_exact_matches_borrow_digests_and_keep_member_order() {
+        let photos = [
+            make_photo(91, "same", None),
+            make_photo(700, "other", None),
+            make_photo(7, "same", None),
+        ];
+
+        let by_hash = group_by_sha256(&photos);
+        let (digest, _) = by_hash.get_key_value("same").unwrap();
+        assert!(photos.iter().any(|p| p.sha256.as_ptr() == digest.as_ptr()));
+
+        let groups = find_duplicates(&photos);
+        assert_eq!(groups.len(), 1);
+        assert_eq!(groups[0].confidence, Confidence::Certain);
+        assert_eq!(groups[0].member_ids, vec![91, 7]);
     }
 
     #[test]
