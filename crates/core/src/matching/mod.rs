@@ -44,11 +44,14 @@ impl BkTree {
         if let Some(child) = node.children.get_mut(&dist) {
             Self::insert_into(child, hash, photo_id);
         } else {
-            node.children.insert(dist, BkNode {
-                hash,
-                photo_id,
-                children: HashMap::new(),
-            });
+            node.children.insert(
+                dist,
+                BkNode {
+                    hash,
+                    photo_id,
+                    children: HashMap::new(),
+                },
+            );
         }
     }
 
@@ -126,12 +129,7 @@ pub fn find_duplicates(photos: &[PhotoFile]) -> Vec<MatchGroup> {
         let ids_with_phash: usize = group
             .member_ids
             .iter()
-            .filter(|&&id| {
-                photo_map
-                    .get(&id)
-                    .and_then(|p| p.phash)
-                    .is_some()
-            })
+            .filter(|&&id| photo_map.get(&id).and_then(|p| p.phash).is_some())
             .count();
         let has_comparison_partner = ids_with_phash >= 2;
 
@@ -142,10 +140,7 @@ pub fn find_duplicates(photos: &[PhotoFile]) -> Vec<MatchGroup> {
                 if validated.contains(&id) {
                     return true; // visually validated
                 }
-                let has_phash = photo_map
-                    .get(&id)
-                    .and_then(|p| p.phash)
-                    .is_some();
+                let has_phash = photo_map.get(&id).and_then(|p| p.phash).is_some();
                 if !has_phash {
                     return true; // no phash (HEIC/RAW), so it can't be validated; keep
                 }
@@ -284,7 +279,10 @@ fn parse_exif_seconds(date_str: &str) -> Option<i64> {
         .split([':', '-'])
         .filter_map(|s| s.parse().ok())
         .collect();
-    let tp: Vec<i64> = time_part.split(':').filter_map(|s| s.parse().ok()).collect();
+    let tp: Vec<i64> = time_part
+        .split(':')
+        .filter_map(|s| s.parse().ok())
+        .collect();
 
     if dp.len() < 3 || tp.len() < 3 {
         return None;
@@ -586,12 +584,7 @@ mod tests {
         make_photo_full(id, sha, phash, phash) // dhash defaults to same as phash
     }
 
-    fn make_photo_full(
-        id: i64,
-        sha: &str,
-        phash: Option<u64>,
-        dhash: Option<u64>,
-    ) -> PhotoFile {
+    fn make_photo_full(id: i64, sha: &str, phash: Option<u64>, dhash: Option<u64>) -> PhotoFile {
         PhotoFile {
             id,
             source_id: 1,
@@ -815,7 +808,10 @@ mod tests {
         ];
 
         let groups = find_duplicates(&photos);
-        assert!(groups.is_empty(), "Dual-hash: close phash + far dhash should reject");
+        assert!(
+            groups.is_empty(),
+            "Dual-hash: close phash + far dhash should reject"
+        );
     }
 
     #[test]
@@ -839,12 +835,24 @@ mod tests {
         // Phase 3 dual-hash consensus: dhash distance 6 > PROBABLE (3), so it rejects.
         let photos = vec![
             {
-                let mut p = make_photo_with_exif(1, "aaa", Some(0b1111_0000), "2024-01-15 12:00:00", "iPhone 16");
+                let mut p = make_photo_with_exif(
+                    1,
+                    "aaa",
+                    Some(0b1111_0000),
+                    "2024-01-15 12:00:00",
+                    "iPhone 16",
+                );
                 p.dhash = Some(0b0000_0000);
                 p
             },
             {
-                let mut p = make_photo_with_exif(2, "bbb", Some(0b1111_0111), "2024-01-15 12:00:00", "iPhone 16");
+                let mut p = make_photo_with_exif(
+                    2,
+                    "bbb",
+                    Some(0b1111_0111),
+                    "2024-01-15 12:00:00",
+                    "iPhone 16",
+                );
                 p.dhash = Some(0b0011_1111); // 6 bits different in dhash
                 p
             },
@@ -865,15 +873,31 @@ mod tests {
         // This is acceptable because Phase 3 requires BOTH hashes to agree at distance 3,
         // which is very rare for truly different photos in practice.
         let photos = vec![
-            make_photo_with_exif(1, "aaa", Some(0b1111_0000), "2024-01-15 12:00:00", "iPhone 16"),
-            make_photo_with_exif(2, "bbb", Some(0b1111_0111), "2024-01-15 12:00:00", "iPhone 16"),
+            make_photo_with_exif(
+                1,
+                "aaa",
+                Some(0b1111_0000),
+                "2024-01-15 12:00:00",
+                "iPhone 16",
+            ),
+            make_photo_with_exif(
+                2,
+                "bbb",
+                Some(0b1111_0111),
+                "2024-01-15 12:00:00",
+                "iPhone 16",
+            ),
         ];
 
         let groups = find_duplicates(&photos);
         // Phase 3 catches these because both phash AND dhash are distance 3
         // (dhash defaults to same as phash in make_photo). In reality, different photos
         // have divergent dHash values (gradient patterns differ), so dual-hash consensus blocks them.
-        assert_eq!(groups.len(), 1, "Phase 3 dual-hash at distance 3 groups when both agree");
+        assert_eq!(
+            groups.len(),
+            1,
+            "Phase 3 dual-hash at distance 3 groups when both agree"
+        );
     }
 
     #[test]
@@ -919,17 +943,18 @@ mod tests {
 
         let groups = find_duplicates(&photos);
         assert_eq!(groups.len(), 1);
-        assert_eq!(groups[0].member_ids.len(), 2, "Visually different member should be filtered");
+        assert_eq!(
+            groups[0].member_ids.len(),
+            2,
+            "Visually different member should be filtered"
+        );
         assert!(!groups[0].member_ids.contains(&3));
     }
 
     #[test]
     fn test_no_phash_no_exif_no_sha_match() {
         // Completely different photos with no pHash
-        let photos = vec![
-            make_photo(1, "aaa", None),
-            make_photo(2, "bbb", None),
-        ];
+        let photos = vec![make_photo(1, "aaa", None), make_photo(2, "bbb", None)];
 
         let groups = find_duplicates(&photos);
         assert!(groups.is_empty());
@@ -1035,8 +1060,15 @@ mod tests {
     fn test_cross_format_same_exif_grouped() {
         // Simulates: IMG_1234.jpeg and IMG_1234.heic, with different SHA, same EXIF date+camera,
         // HEIC has no pHash. Both should be in one group.
-        let p1 = make_photo_with_exif(1, "sha_jpeg", Some(100), "2024-01-15 12:00:00", "iPhone 16 Pro");
-        let mut p2 = make_photo_with_exif(2, "sha_heic", None, "2024-01-15 12:00:00", "iPhone 16 Pro");
+        let p1 = make_photo_with_exif(
+            1,
+            "sha_jpeg",
+            Some(100),
+            "2024-01-15 12:00:00",
+            "iPhone 16 Pro",
+        );
+        let mut p2 =
+            make_photo_with_exif(2, "sha_heic", None, "2024-01-15 12:00:00", "iPhone 16 Pro");
         p2.format = PhotoFormat::Heic;
 
         let photos = vec![p1, p2];
@@ -1052,10 +1084,24 @@ mod tests {
         // That's 4 files total. SHA pairs: {jpeg1, jpeg2} and {heic1, heic2}.
         // EXIF group: all 4 have same date + camera.
         // Should merge into a single group of 4.
-        let p1 = make_photo_with_exif(1, "sha_jpeg", Some(100), "2024-01-15 12:00:00", "iPhone 16 Pro");
-        let p2 = make_photo_with_exif(2, "sha_jpeg", Some(100), "2024-01-15 12:00:00", "iPhone 16 Pro");
-        let mut p3 = make_photo_with_exif(3, "sha_heic", None, "2024-01-15 12:00:00", "iPhone 16 Pro");
-        let mut p4 = make_photo_with_exif(4, "sha_heic", None, "2024-01-15 12:00:00", "iPhone 16 Pro");
+        let p1 = make_photo_with_exif(
+            1,
+            "sha_jpeg",
+            Some(100),
+            "2024-01-15 12:00:00",
+            "iPhone 16 Pro",
+        );
+        let p2 = make_photo_with_exif(
+            2,
+            "sha_jpeg",
+            Some(100),
+            "2024-01-15 12:00:00",
+            "iPhone 16 Pro",
+        );
+        let mut p3 =
+            make_photo_with_exif(3, "sha_heic", None, "2024-01-15 12:00:00", "iPhone 16 Pro");
+        let mut p4 =
+            make_photo_with_exif(4, "sha_heic", None, "2024-01-15 12:00:00", "iPhone 16 Pro");
         p3.format = PhotoFormat::Heic;
         p4.format = PhotoFormat::Heic;
 
@@ -1082,7 +1128,11 @@ mod tests {
 
         assert_eq!(groups.len(), 3, "Should have 3 separate groups");
         for group in &groups {
-            assert_eq!(group.member_ids.len(), 2, "Each group should have 2 members");
+            assert_eq!(
+                group.member_ids.len(),
+                2,
+                "Each group should have 2 members"
+            );
         }
     }
 
@@ -1098,7 +1148,11 @@ mod tests {
 
         let groups = find_duplicates(&photos);
         assert_eq!(groups.len(), 1);
-        assert_eq!(groups[0].member_ids.len(), 3, "All EXIF-matching members should be kept");
+        assert_eq!(
+            groups[0].member_ids.len(),
+            3,
+            "All EXIF-matching members should be kept"
+        );
     }
 
     // ── Transitive merge regression tests ────────────────────────────
@@ -1128,9 +1182,17 @@ mod tests {
         ];
 
         let merged = merge_overlapping(&mut groups, &index_photos(&photos));
-        assert_eq!(merged.len(), 1, "Transitive chain should collapse to 1 group");
+        assert_eq!(
+            merged.len(),
+            1,
+            "Transitive chain should collapse to 1 group"
+        );
         assert_eq!(merged[0].member_ids.len(), 4);
-        assert_eq!(merged[0].confidence, Confidence::High, "Worst confidence wins");
+        assert_eq!(
+            merged[0].confidence,
+            Confidence::High,
+            "Worst confidence wins"
+        );
     }
 
     #[test]
@@ -1157,7 +1219,11 @@ mod tests {
         ];
 
         let merged = merge_overlapping(&mut groups, &index_photos(&photos));
-        assert_eq!(merged.len(), 1, "Bridge group should merge the two disjoint groups");
+        assert_eq!(
+            merged.len(),
+            1,
+            "Bridge group should merge the two disjoint groups"
+        );
         assert_eq!(merged[0].member_ids.len(), 4);
     }
 
@@ -1191,7 +1257,11 @@ mod tests {
         ];
 
         let merged = merge_overlapping(&mut groups, &index_photos(&photos));
-        assert_eq!(merged.len(), 1, "Single bridge touching all groups should merge everything");
+        assert_eq!(
+            merged.len(),
+            1,
+            "Single bridge touching all groups should merge everything"
+        );
         assert_eq!(merged[0].member_ids.len(), 6);
         assert_eq!(merged[0].confidence, Confidence::Probable);
     }
@@ -1226,7 +1296,11 @@ mod tests {
         ];
 
         let merged = merge_overlapping(&mut groups, &index_photos(&photos));
-        assert_eq!(merged.len(), 2, "Two independent chains should stay separate");
+        assert_eq!(
+            merged.len(),
+            2,
+            "Two independent chains should stay separate"
+        );
     }
 
     #[test]
@@ -1234,9 +1308,9 @@ mod tests {
         // Groups {1,2} and {2,3} share member 2, but exclusive members 1 and 3
         // have distant phash: should NOT merge
         let photos = vec![
-            make_photo(1, "a", Some(100)),        // close to 2
-            make_photo(2, "b", Some(101)),        // bridge
-            make_photo(3, "c", Some(u64::MAX)),   // far from 1
+            make_photo(1, "a", Some(100)),      // close to 2
+            make_photo(2, "b", Some(101)),      // bridge
+            make_photo(3, "c", Some(u64::MAX)), // far from 1
         ];
         let mut groups = vec![
             MatchGroup {
@@ -1250,7 +1324,11 @@ mod tests {
         ];
 
         let merged = merge_overlapping(&mut groups, &index_photos(&photos));
-        assert_eq!(merged.len(), 2, "Visually unrelated groups should NOT merge");
+        assert_eq!(
+            merged.len(),
+            2,
+            "Visually unrelated groups should NOT merge"
+        );
     }
 
     // ── is_sequential_shot unit tests ──────────────────────────────
@@ -1259,21 +1337,30 @@ mod tests {
     fn test_is_sequential_shot_2_seconds_same_camera() {
         let a = make_photo_with_exif(1, "a", Some(0), "2024-12-24 20:43:45", "iPhone 16 Pro Max");
         let b = make_photo_with_exif(2, "b", Some(0), "2024-12-24 20:43:47", "iPhone 16 Pro Max");
-        assert!(is_sequential_shot(&a, &b), "2s apart, same camera: sequential");
+        assert!(
+            is_sequential_shot(&a, &b),
+            "2s apart, same camera: sequential"
+        );
     }
 
     #[test]
     fn test_is_sequential_shot_identical_dates_not_sequential() {
         let a = make_photo_with_exif(1, "a", Some(0), "2024-12-24 20:43:45", "iPhone 16 Pro Max");
         let b = make_photo_with_exif(2, "b", Some(0), "2024-12-24 20:43:45", "iPhone 16 Pro Max");
-        assert!(!is_sequential_shot(&a, &b), "Identical dates = true duplicate, not sequential");
+        assert!(
+            !is_sequential_shot(&a, &b),
+            "Identical dates = true duplicate, not sequential"
+        );
     }
 
     #[test]
     fn test_is_sequential_shot_different_cameras_not_sequential() {
         let a = make_photo_with_exif(1, "a", Some(0), "2024-12-24 20:43:45", "iPhone 16 Pro Max");
         let b = make_photo_with_exif(2, "b", Some(0), "2024-12-24 20:43:47", "Canon R5");
-        assert!(!is_sequential_shot(&a, &b), "Different cameras: not sequential");
+        assert!(
+            !is_sequential_shot(&a, &b),
+            "Different cameras: not sequential"
+        );
     }
 
     #[test]
@@ -1294,21 +1381,30 @@ mod tests {
     fn test_is_sequential_shot_no_exif_both() {
         let a = make_photo(1, "a", Some(0));
         let b = make_photo(2, "b", Some(0));
-        assert!(!is_sequential_shot(&a, &b), "No EXIF on either: not sequential");
+        assert!(
+            !is_sequential_shot(&a, &b),
+            "No EXIF on either: not sequential"
+        );
     }
 
     #[test]
     fn test_is_sequential_shot_no_camera_model_a() {
         let a = make_photo_exif_full(1, "a", Some(0), Some(0), Some("2024-12-24 20:43:45"), None);
         let b = make_photo_with_exif(2, "b", Some(0), "2024-12-24 20:43:47", "iPhone");
-        assert!(!is_sequential_shot(&a, &b), "No camera on A: can't confirm sequential");
+        assert!(
+            !is_sequential_shot(&a, &b),
+            "No camera on A: can't confirm sequential"
+        );
     }
 
     #[test]
     fn test_is_sequential_shot_no_camera_model_both() {
         let a = make_photo_exif_full(1, "a", Some(0), Some(0), Some("2024-12-24 20:43:45"), None);
         let b = make_photo_exif_full(2, "b", Some(0), Some(0), Some("2024-12-24 20:43:47"), None);
-        assert!(!is_sequential_shot(&a, &b), "No camera on either: can't confirm sequential");
+        assert!(
+            !is_sequential_shot(&a, &b),
+            "No camera on either: can't confirm sequential"
+        );
     }
 
     #[test]
@@ -1322,7 +1418,10 @@ mod tests {
     fn test_is_sequential_shot_no_date_both() {
         let a = make_photo_exif_full(1, "a", Some(0), Some(0), None, Some("iPhone"));
         let b = make_photo_exif_full(2, "b", Some(0), Some(0), None, Some("iPhone"));
-        assert!(!is_sequential_shot(&a, &b), "No dates on either: can't determine");
+        assert!(
+            !is_sequential_shot(&a, &b),
+            "No dates on either: can't determine"
+        );
     }
 
     #[test]
@@ -1344,7 +1443,10 @@ mod tests {
         // Date-only (no time component): parse_exif_seconds returns None, so not sequential
         let a = make_photo_with_exif(1, "a", Some(0), "2024-12-24", "iPhone");
         let b = make_photo_with_exif(2, "b", Some(0), "2024-12-25", "iPhone");
-        assert!(!is_sequential_shot(&a, &b), "Date-only EXIF can't determine seconds");
+        assert!(
+            !is_sequential_shot(&a, &b),
+            "Date-only EXIF can't determine seconds"
+        );
     }
 
     #[test]
@@ -1352,7 +1454,10 @@ mod tests {
         // From 23:59:59 to 00:00:01 is 2 seconds. Formula handles midnight rollover correctly.
         let a = make_photo_with_exif(1, "a", Some(0), "2024-12-24 23:59:59", "iPhone");
         let b = make_photo_with_exif(2, "b", Some(0), "2024-12-25 00:00:01", "iPhone");
-        assert!(is_sequential_shot(&a, &b), "Midnight boundary: 2s apart, so sequential");
+        assert!(
+            is_sequential_shot(&a, &b),
+            "Midnight boundary: 2s apart, so sequential"
+        );
     }
 
     #[test]
@@ -1427,8 +1532,20 @@ mod tests {
     fn test_phase3_rejects_sequential_shots_same_camera() {
         // IMG_1304 vs IMG_1305 regression: identical hashes, 2s apart, same iPhone.
         let photos = vec![
-            make_photo_with_exif(1, "aaa", Some(0xFF00), "2024-12-24 20:43:45", "iPhone 16 Pro Max"),
-            make_photo_with_exif(2, "bbb", Some(0xFF00), "2024-12-24 20:43:47", "iPhone 16 Pro Max"),
+            make_photo_with_exif(
+                1,
+                "aaa",
+                Some(0xFF00),
+                "2024-12-24 20:43:45",
+                "iPhone 16 Pro Max",
+            ),
+            make_photo_with_exif(
+                2,
+                "bbb",
+                Some(0xFF00),
+                "2024-12-24 20:43:47",
+                "iPhone 16 Pro Max",
+            ),
         ];
 
         let groups = find_duplicates(&photos);
@@ -1443,12 +1560,28 @@ mod tests {
         // Same hash, same EXIF date: true duplicate.
         // Phase 2 groups by identical EXIF, Phase 3 not needed.
         let photos = vec![
-            make_photo_with_exif(1, "aaa", Some(0xFF00), "2024-12-24 20:43:45", "iPhone 16 Pro Max"),
-            make_photo_with_exif(2, "bbb", Some(0xFF00), "2024-12-24 20:43:45", "iPhone 16 Pro Max"),
+            make_photo_with_exif(
+                1,
+                "aaa",
+                Some(0xFF00),
+                "2024-12-24 20:43:45",
+                "iPhone 16 Pro Max",
+            ),
+            make_photo_with_exif(
+                2,
+                "bbb",
+                Some(0xFF00),
+                "2024-12-24 20:43:45",
+                "iPhone 16 Pro Max",
+            ),
         ];
 
         let groups = find_duplicates(&photos);
-        assert_eq!(groups.len(), 1, "True duplicates with identical dates should group");
+        assert_eq!(
+            groups.len(),
+            1,
+            "True duplicates with identical dates should group"
+        );
     }
 
     #[test]
@@ -1460,89 +1593,193 @@ mod tests {
         ];
 
         let groups = find_duplicates(&photos);
-        assert_eq!(groups.len(), 1, "Photos without EXIF should still group by hash");
+        assert_eq!(
+            groups.len(),
+            1,
+            "Photos without EXIF should still group by hash"
+        );
     }
 
     #[test]
     fn test_phase3_accepts_different_cameras() {
         // Same hash, close dates, different cameras: allow grouping.
         let photos = vec![
-            make_photo_with_exif(1, "aaa", Some(0xFF00), "2024-12-24 20:43:45", "iPhone 16 Pro Max"),
+            make_photo_with_exif(
+                1,
+                "aaa",
+                Some(0xFF00),
+                "2024-12-24 20:43:45",
+                "iPhone 16 Pro Max",
+            ),
             make_photo_with_exif(2, "bbb", Some(0xFF00), "2024-12-24 20:43:47", "Canon R5"),
         ];
 
         let groups = find_duplicates(&photos);
-        assert_eq!(groups.len(), 1, "Different cameras should not trigger sequential shot filter");
+        assert_eq!(
+            groups.len(),
+            1,
+            "Different cameras should not trigger sequential shot filter"
+        );
     }
 
     #[test]
     fn test_phase3_rejects_burst_shots_1_second() {
         let photos = vec![
-            make_photo_with_exif(1, "aaa", Some(0xFF00), "2024-12-24 20:43:45", "iPhone 16 Pro Max"),
-            make_photo_with_exif(2, "bbb", Some(0xFF00), "2024-12-24 20:43:46", "iPhone 16 Pro Max"),
+            make_photo_with_exif(
+                1,
+                "aaa",
+                Some(0xFF00),
+                "2024-12-24 20:43:45",
+                "iPhone 16 Pro Max",
+            ),
+            make_photo_with_exif(
+                2,
+                "bbb",
+                Some(0xFF00),
+                "2024-12-24 20:43:46",
+                "iPhone 16 Pro Max",
+            ),
         ];
 
         let groups = find_duplicates(&photos);
-        assert!(groups.is_empty(), "Burst shots (1s apart) must NOT be grouped");
+        assert!(
+            groups.is_empty(),
+            "Burst shots (1s apart) must NOT be grouped"
+        );
     }
 
     #[test]
     fn test_phase3_rejects_sequential_shots_60_seconds() {
         let photos = vec![
-            make_photo_with_exif(1, "aaa", Some(0xFF00), "2024-12-24 20:43:00", "iPhone 16 Pro Max"),
-            make_photo_with_exif(2, "bbb", Some(0xFF00), "2024-12-24 20:44:00", "iPhone 16 Pro Max"),
+            make_photo_with_exif(
+                1,
+                "aaa",
+                Some(0xFF00),
+                "2024-12-24 20:43:00",
+                "iPhone 16 Pro Max",
+            ),
+            make_photo_with_exif(
+                2,
+                "bbb",
+                Some(0xFF00),
+                "2024-12-24 20:44:00",
+                "iPhone 16 Pro Max",
+            ),
         ];
 
         let groups = find_duplicates(&photos);
-        assert!(groups.is_empty(), "Shots 60s apart on same camera must NOT be grouped");
+        assert!(
+            groups.is_empty(),
+            "Shots 60s apart on same camera must NOT be grouped"
+        );
     }
 
     #[test]
     fn test_phase3_accepts_61_seconds_apart() {
         // 61s is just outside the sequential window: should group.
         let photos = vec![
-            make_photo_with_exif(1, "aaa", Some(0xFF00), "2024-12-24 20:43:00", "iPhone 16 Pro Max"),
-            make_photo_with_exif(2, "bbb", Some(0xFF00), "2024-12-24 20:44:01", "iPhone 16 Pro Max"),
+            make_photo_with_exif(
+                1,
+                "aaa",
+                Some(0xFF00),
+                "2024-12-24 20:43:00",
+                "iPhone 16 Pro Max",
+            ),
+            make_photo_with_exif(
+                2,
+                "bbb",
+                Some(0xFF00),
+                "2024-12-24 20:44:01",
+                "iPhone 16 Pro Max",
+            ),
         ];
 
         let groups = find_duplicates(&photos);
-        assert_eq!(groups.len(), 1, "61s apart, just outside the window: should group");
+        assert_eq!(
+            groups.len(),
+            1,
+            "61s apart, just outside the window: should group"
+        );
     }
 
     #[test]
     fn test_phase3_accepts_far_apart_dates() {
         // Same hash, same camera, 2 minutes apart: could be re-export, allow.
         let photos = vec![
-            make_photo_with_exif(1, "aaa", Some(0xFF00), "2024-12-24 20:43:00", "iPhone 16 Pro Max"),
-            make_photo_with_exif(2, "bbb", Some(0xFF00), "2024-12-24 20:45:00", "iPhone 16 Pro Max"),
+            make_photo_with_exif(
+                1,
+                "aaa",
+                Some(0xFF00),
+                "2024-12-24 20:43:00",
+                "iPhone 16 Pro Max",
+            ),
+            make_photo_with_exif(
+                2,
+                "bbb",
+                Some(0xFF00),
+                "2024-12-24 20:45:00",
+                "iPhone 16 Pro Max",
+            ),
         ];
 
         let groups = find_duplicates(&photos);
-        assert_eq!(groups.len(), 1, "Photos >60s apart should still group by hash");
+        assert_eq!(
+            groups.len(),
+            1,
+            "Photos >60s apart should still group by hash"
+        );
     }
 
     #[test]
     fn test_phase3_accepts_one_photo_no_exif() {
         // One has EXIF (with camera), other has none: can't confirm sequential, allow.
         let photos = vec![
-            make_photo_with_exif(1, "aaa", Some(0xFF00), "2024-12-24 20:43:45", "iPhone 16 Pro Max"),
+            make_photo_with_exif(
+                1,
+                "aaa",
+                Some(0xFF00),
+                "2024-12-24 20:43:45",
+                "iPhone 16 Pro Max",
+            ),
             make_photo(2, "bbb", Some(0xFF00)),
         ];
 
         let groups = find_duplicates(&photos);
-        assert_eq!(groups.len(), 1, "One missing EXIF: can't determine sequential, allow grouping");
+        assert_eq!(
+            groups.len(),
+            1,
+            "One missing EXIF: can't determine sequential, allow grouping"
+        );
     }
 
     #[test]
     fn test_phase3_accepts_no_camera_model() {
         // Both have dates 2s apart but NO camera model: can't confirm same device.
         let photos = vec![
-            make_photo_exif_full(1, "aaa", Some(0xFF00), Some(0xFF00), Some("2024-12-24 20:43:45"), None),
-            make_photo_exif_full(2, "bbb", Some(0xFF00), Some(0xFF00), Some("2024-12-24 20:43:47"), None),
+            make_photo_exif_full(
+                1,
+                "aaa",
+                Some(0xFF00),
+                Some(0xFF00),
+                Some("2024-12-24 20:43:45"),
+                None,
+            ),
+            make_photo_exif_full(
+                2,
+                "bbb",
+                Some(0xFF00),
+                Some(0xFF00),
+                Some("2024-12-24 20:43:47"),
+                None,
+            ),
         ];
 
         let groups = find_duplicates(&photos);
-        assert_eq!(groups.len(), 1, "No camera model: can't confirm sequential, allow grouping");
+        assert_eq!(
+            groups.len(),
+            1,
+            "No camera model: can't confirm sequential, allow grouping"
+        );
     }
 
     #[test]
@@ -1554,7 +1791,11 @@ mod tests {
         ];
 
         let groups = find_duplicates(&photos);
-        assert_eq!(groups.len(), 1, "Date-only EXIF should group (identical strings)");
+        assert_eq!(
+            groups.len(),
+            1,
+            "Date-only EXIF should group (identical strings)"
+        );
     }
 
     #[test]
@@ -1569,7 +1810,10 @@ mod tests {
         ];
 
         let groups = find_duplicates(&photos);
-        assert!(groups.is_empty(), "Burst of 5 sequential shots must NOT be grouped");
+        assert!(
+            groups.is_empty(),
+            "Burst of 5 sequential shots must NOT be grouped"
+        );
     }
 
     #[test]
@@ -1590,7 +1834,10 @@ mod tests {
         let group = &groups[0];
         assert!(group.member_ids.contains(&1));
         assert!(group.member_ids.contains(&3));
-        assert!(!group.member_ids.contains(&2), "Sequential photo B must NOT be in the group");
+        assert!(
+            !group.member_ids.contains(&2),
+            "Sequential photo B must NOT be in the group"
+        );
     }
 
     #[test]
@@ -1608,7 +1855,10 @@ mod tests {
         // Photo 1: ungrouped, Phase 3 finds hash match with 2 and 3, but sequential with both, so rejected.
         assert_eq!(groups.len(), 1, "Only SHA duplicate pair should group");
         assert_eq!(groups[0].member_ids.len(), 2);
-        assert!(!groups[0].member_ids.contains(&1), "Sequential photo must stay ungrouped");
+        assert!(
+            !groups[0].member_ids.contains(&1),
+            "Sequential photo must stay ungrouped"
+        );
     }
 
     #[test]
@@ -1621,7 +1871,10 @@ mod tests {
         ];
 
         let groups = find_duplicates(&photos);
-        assert!(groups.is_empty(), "Sequential shots with phash distance 2 must NOT be grouped");
+        assert!(
+            groups.is_empty(),
+            "Sequential shots with phash distance 2 must NOT be grouped"
+        );
     }
 
     // ── Phase 2: EXIF edge cases ────────────────────────────────────
@@ -1635,7 +1888,11 @@ mod tests {
         ];
 
         let groups = find_duplicates(&photos);
-        assert_eq!(groups.len(), 1, "Same date, no camera: should group under 'unknown'");
+        assert_eq!(
+            groups.len(),
+            1,
+            "Same date, no camera: should group under 'unknown'"
+        );
     }
 
     #[test]
@@ -1667,17 +1924,30 @@ mod tests {
         // Photo 3 should be filtered from the EXIF group.
         let photos = vec![
             {
-                let mut p = make_photo_with_exif(1, "aaa", Some(0b1111_0000), "2024-01-15 12:00:00", "iPhone");
+                let mut p = make_photo_with_exif(
+                    1,
+                    "aaa",
+                    Some(0b1111_0000),
+                    "2024-01-15 12:00:00",
+                    "iPhone",
+                );
                 p.dhash = Some(0b1010_0000);
                 p
             },
             {
-                let mut p = make_photo_with_exif(2, "bbb", Some(0b1111_0001), "2024-01-15 12:00:00", "iPhone");
+                let mut p = make_photo_with_exif(
+                    2,
+                    "bbb",
+                    Some(0b1111_0001),
+                    "2024-01-15 12:00:00",
+                    "iPhone",
+                );
                 p.dhash = Some(0b1010_0001);
                 p
             },
             {
-                let mut p = make_photo_with_exif(3, "ccc", Some(u64::MAX), "2024-01-15 12:00:00", "iPhone");
+                let mut p =
+                    make_photo_with_exif(3, "ccc", Some(u64::MAX), "2024-01-15 12:00:00", "iPhone");
                 p.dhash = Some(u64::MAX);
                 p
             },
@@ -1685,7 +1955,11 @@ mod tests {
 
         let groups = find_duplicates(&photos);
         assert_eq!(groups.len(), 1);
-        assert_eq!(groups[0].member_ids.len(), 2, "Visually different photo rejected");
+        assert_eq!(
+            groups[0].member_ids.len(),
+            2,
+            "Visually different photo rejected"
+        );
         assert!(!groups[0].member_ids.contains(&3));
     }
 
@@ -1701,8 +1975,11 @@ mod tests {
         let groups = find_duplicates(&photos);
         assert_eq!(groups.len(), 1);
         assert_eq!(groups[0].member_ids.len(), 2);
-        assert_eq!(groups[0].confidence, Confidence::NearCertain,
-            "1 phash, 0 comparison partners: NearCertain");
+        assert_eq!(
+            groups[0].confidence,
+            Confidence::NearCertain,
+            "1 phash, 0 comparison partners: NearCertain"
+        );
     }
 
     #[test]
@@ -1721,7 +1998,11 @@ mod tests {
 
         let groups = find_duplicates(&photos);
         assert_eq!(groups.len(), 1);
-        assert_eq!(groups[0].member_ids.len(), 3, "All three should be in one group");
+        assert_eq!(
+            groups[0].member_ids.len(),
+            3,
+            "All three should be in one group"
+        );
         assert_eq!(groups[0].confidence, Confidence::High);
     }
 
@@ -1750,7 +2031,10 @@ mod tests {
         ];
 
         let groups = find_duplicates(&photos);
-        assert!(groups.is_empty(), "Cross-format phash dist 3 > HIGH: rejected");
+        assert!(
+            groups.is_empty(),
+            "Cross-format phash dist 3 > HIGH: rejected"
+        );
     }
 
     #[test]
@@ -1762,7 +2046,11 @@ mod tests {
         ];
 
         let groups = find_duplicates(&photos);
-        assert_eq!(groups.len(), 1, "Cross-format phash dist 2 = HIGH: accepted");
+        assert_eq!(
+            groups.len(),
+            1,
+            "Cross-format phash dist 2 = HIGH: accepted"
+        );
     }
 
     #[test]
@@ -1774,7 +2062,11 @@ mod tests {
         ];
 
         let groups = find_duplicates(&photos);
-        assert_eq!(groups.len(), 1, "Both dhash=None, phash dist 1: should group");
+        assert_eq!(
+            groups.len(),
+            1,
+            "Both dhash=None, phash dist 1: should group"
+        );
     }
 
     #[test]
@@ -1785,7 +2077,10 @@ mod tests {
         ];
 
         let groups = find_duplicates(&photos);
-        assert!(groups.is_empty(), "Both dhash=None, phash dist 3 > HIGH: rejected");
+        assert!(
+            groups.is_empty(),
+            "Both dhash=None, phash dist 3 > HIGH: rejected"
+        );
     }
 
     #[test]
@@ -1819,10 +2114,7 @@ mod tests {
     #[test]
     fn test_phase3_no_phash_skips_perceptual_matching() {
         // Both photos have no phash, so Phase 3 can't match them.
-        let photos = vec![
-            make_photo(1, "aaa", None),
-            make_photo(2, "bbb", None),
-        ];
+        let photos = vec![make_photo(1, "aaa", None), make_photo(2, "bbb", None)];
 
         let groups = find_duplicates(&photos);
         assert!(groups.is_empty());
@@ -1852,8 +2144,14 @@ mod tests {
             make_photo(3, "c", Some(102)),
         ];
         let mut groups = vec![
-            MatchGroup { member_ids: vec![1, 2, 3], confidence: Confidence::High },
-            MatchGroup { member_ids: vec![1, 2], confidence: Confidence::Certain },
+            MatchGroup {
+                member_ids: vec![1, 2, 3],
+                confidence: Confidence::High,
+            },
+            MatchGroup {
+                member_ids: vec![1, 2],
+                confidence: Confidence::Certain,
+            },
         ];
 
         let merged = merge_overlapping(&mut groups, &index_photos(&photos));
@@ -1871,9 +2169,18 @@ mod tests {
             make_photo(4, "d", Some(100)),
         ];
         let mut groups = vec![
-            MatchGroup { member_ids: vec![1, 2], confidence: Confidence::Certain },
-            MatchGroup { member_ids: vec![2, 3], confidence: Confidence::High },
-            MatchGroup { member_ids: vec![2, 4], confidence: Confidence::NearCertain },
+            MatchGroup {
+                member_ids: vec![1, 2],
+                confidence: Confidence::Certain,
+            },
+            MatchGroup {
+                member_ids: vec![2, 3],
+                confidence: Confidence::High,
+            },
+            MatchGroup {
+                member_ids: vec![2, 4],
+                confidence: Confidence::NearCertain,
+            },
         ];
 
         let merged = merge_overlapping(&mut groups, &index_photos(&photos));
@@ -1891,8 +2198,14 @@ mod tests {
             make_photo(3, "c", None),
         ];
         let mut groups = vec![
-            MatchGroup { member_ids: vec![1, 2], confidence: Confidence::Certain },
-            MatchGroup { member_ids: vec![2, 3], confidence: Confidence::High },
+            MatchGroup {
+                member_ids: vec![1, 2],
+                confidence: Confidence::Certain,
+            },
+            MatchGroup {
+                member_ids: vec![2, 3],
+                confidence: Confidence::High,
+            },
         ];
 
         let merged = merge_overlapping(&mut groups, &index_photos(&photos));
@@ -1913,7 +2226,10 @@ mod tests {
 
         let photos = vec![h1, h2];
         let groups = find_duplicates(&photos);
-        assert!(groups.is_empty(), "Sequential HEICs have different dates: no EXIF group");
+        assert!(
+            groups.is_empty(),
+            "Sequential HEICs have different dates: no EXIF group"
+        );
     }
 
     #[test]
@@ -1931,7 +2247,10 @@ mod tests {
         assert_eq!(groups.len(), 1, "Only A+C should group");
         assert!(groups[0].member_ids.contains(&1));
         assert!(groups[0].member_ids.contains(&3));
-        assert!(!groups[0].member_ids.contains(&2), "Sequential B must not join");
+        assert!(
+            !groups[0].member_ids.contains(&2),
+            "Sequential B must not join"
+        );
     }
 
     #[test]
@@ -1945,7 +2264,11 @@ mod tests {
         let photos = vec![a, b, c];
         let groups = find_duplicates(&photos);
         assert_eq!(groups.len(), 1, "Only SHA group should exist");
-        assert_eq!(groups[0].member_ids.len(), 2, "Sequential C must not join SHA group");
+        assert_eq!(
+            groups[0].member_ids.len(),
+            2,
+            "Sequential C must not join SHA group"
+        );
         assert!(!groups[0].member_ids.contains(&3));
     }
 
@@ -1956,16 +2279,40 @@ mod tests {
         // Source A + Source B: JPEG and HEIC of same photo.
         // SHA groups: {jpeg1, jpeg2}, {heic1, heic2}. EXIF group: all 4. The merge leaves 1 group.
         let photos = vec![
-            make_photo_with_exif(1, "sha_jpeg_3234", Some(500), "2024-01-12 20:30:48", "iPhone 16 Pro Max"),
+            make_photo_with_exif(
+                1,
+                "sha_jpeg_3234",
+                Some(500),
+                "2024-01-12 20:30:48",
+                "iPhone 16 Pro Max",
+            ),
             {
-                let mut p = make_photo_with_exif(2, "sha_heic_3234", None, "2024-01-12 20:30:48", "iPhone 16 Pro Max");
+                let mut p = make_photo_with_exif(
+                    2,
+                    "sha_heic_3234",
+                    None,
+                    "2024-01-12 20:30:48",
+                    "iPhone 16 Pro Max",
+                );
                 p.format = PhotoFormat::Heic;
                 p.size = 900_000;
                 p
             },
-            make_photo_with_exif(3, "sha_jpeg_3234", Some(500), "2024-01-12 20:30:48", "iPhone 16 Pro Max"),
+            make_photo_with_exif(
+                3,
+                "sha_jpeg_3234",
+                Some(500),
+                "2024-01-12 20:30:48",
+                "iPhone 16 Pro Max",
+            ),
             {
-                let mut p = make_photo_with_exif(4, "sha_heic_3234", None, "2024-01-12 20:30:48", "iPhone 16 Pro Max");
+                let mut p = make_photo_with_exif(
+                    4,
+                    "sha_heic_3234",
+                    None,
+                    "2024-01-12 20:30:48",
+                    "iPhone 16 Pro Max",
+                );
                 p.format = PhotoFormat::Heic;
                 p.size = 900_000;
                 p
@@ -1980,7 +2327,11 @@ mod tests {
     #[test]
     fn test_full_pipeline_three_images_two_sources() {
         // 3 different photos × 2 formats × 2 sources = 12 files, in 3 groups of 4.
-        let dates = ["2024-01-10 10:00:00", "2024-01-11 11:00:00", "2024-01-12 12:00:00"];
+        let dates = [
+            "2024-01-10 10:00:00",
+            "2024-01-11 11:00:00",
+            "2024-01-12 12:00:00",
+        ];
         let jpeg_shas = ["sha_j_a", "sha_j_b", "sha_j_c"];
         let heic_shas = ["sha_h_a", "sha_h_b", "sha_h_c"];
         let phashes: [u64; 3] = [100, 200, 300]; // far apart
@@ -1988,13 +2339,25 @@ mod tests {
         let mut photos = Vec::new();
         let mut id = 1;
         for i in 0..3 {
-            photos.push(make_photo_with_exif(id, jpeg_shas[i], Some(phashes[i]), dates[i], "iPhone"));
+            photos.push(make_photo_with_exif(
+                id,
+                jpeg_shas[i],
+                Some(phashes[i]),
+                dates[i],
+                "iPhone",
+            ));
             id += 1;
             let mut p = make_photo_with_exif(id, heic_shas[i], None, dates[i], "iPhone");
             p.format = PhotoFormat::Heic;
             photos.push(p);
             id += 1;
-            photos.push(make_photo_with_exif(id, jpeg_shas[i], Some(phashes[i]), dates[i], "iPhone"));
+            photos.push(make_photo_with_exif(
+                id,
+                jpeg_shas[i],
+                Some(phashes[i]),
+                dates[i],
+                "iPhone",
+            ));
             id += 1;
             let mut p = make_photo_with_exif(id, heic_shas[i], None, dates[i], "iPhone");
             p.format = PhotoFormat::Heic;
@@ -2006,7 +2369,11 @@ mod tests {
         let groups = find_duplicates(&photos);
         assert_eq!(groups.len(), 3, "Should have exactly 3 groups");
         for group in &groups {
-            assert_eq!(group.member_ids.len(), 4, "Each group should have 4 members");
+            assert_eq!(
+                group.member_ids.len(),
+                4,
+                "Each group should have 4 members"
+            );
         }
     }
 
@@ -2016,19 +2383,37 @@ mod tests {
         // iOS export JPEG (1MB, orientation=1) + HEIC (2.9MB, no phash).
         // All have identical EXIF date. JPEGs have close phash after orientation fix.
         let original = {
-            let mut p = make_photo_with_exif(1, "sha_orig", Some(0b1111_0000_1010_0101), "2024-12-24 18:30:00", "iPhone 16 Pro Max");
+            let mut p = make_photo_with_exif(
+                1,
+                "sha_orig",
+                Some(0b1111_0000_1010_0101),
+                "2024-12-24 18:30:00",
+                "iPhone 16 Pro Max",
+            );
             p.dhash = Some(0b0000_1111_0101_1010);
             p.size = 5_700_000;
             p
         };
         let export = {
-            let mut p = make_photo_with_exif(2, "sha_export", Some(0b1111_0000_1010_0100), "2024-12-24 18:30:00", "iPhone 16 Pro Max");
+            let mut p = make_photo_with_exif(
+                2,
+                "sha_export",
+                Some(0b1111_0000_1010_0100),
+                "2024-12-24 18:30:00",
+                "iPhone 16 Pro Max",
+            );
             p.dhash = Some(0b0000_1111_0101_1011);
             p.size = 1_000_000;
             p
         };
         let heic = {
-            let mut p = make_photo_with_exif(3, "sha_heic", None, "2024-12-24 18:30:00", "iPhone 16 Pro Max");
+            let mut p = make_photo_with_exif(
+                3,
+                "sha_heic",
+                None,
+                "2024-12-24 18:30:00",
+                "iPhone 16 Pro Max",
+            );
             p.format = PhotoFormat::Heic;
             p.size = 2_900_000;
             p
@@ -2080,8 +2465,10 @@ mod tests {
         assert_eq!(groups.len(), 2, "Only 2 true duplicate groups");
         for group in &groups {
             assert_eq!(group.member_ids.len(), 2);
-            assert!(!group.member_ids.contains(&5) || !group.member_ids.contains(&6),
-                "Sequential shots 5 and 6 must not be in the same group");
+            assert!(
+                !group.member_ids.contains(&5) || !group.member_ids.contains(&6),
+                "Sequential shots 5 and 6 must not be in the same group"
+            );
         }
     }
 
@@ -2095,7 +2482,11 @@ mod tests {
         ];
 
         let groups = find_duplicates(&photos);
-        assert_eq!(groups.len(), 1, "Different days, same hash: should group (not sequential)");
+        assert_eq!(
+            groups.len(),
+            1,
+            "Different days, same hash: should group (not sequential)"
+        );
     }
 
     #[test]
@@ -2105,19 +2496,34 @@ mod tests {
         // These are legitimately different compositions of the same scene.
         let photos = vec![
             {
-                let mut p = make_photo_with_exif(1, "aaa", Some(0b1111_0000), "2024-01-15 12:00:00", "iPhone");
+                let mut p = make_photo_with_exif(
+                    1,
+                    "aaa",
+                    Some(0b1111_0000),
+                    "2024-01-15 12:00:00",
+                    "iPhone",
+                );
                 p.dhash = Some(0b0000_0000);
                 p
             },
             {
-                let mut p = make_photo_with_exif(2, "bbb", Some(0b1111_0111), "2024-01-15 12:00:00", "iPhone");
+                let mut p = make_photo_with_exif(
+                    2,
+                    "bbb",
+                    Some(0b1111_0111),
+                    "2024-01-15 12:00:00",
+                    "iPhone",
+                );
                 p.dhash = Some(0b0011_1111); // dhash 6 bits different
                 p
             },
         ];
 
         let groups = find_duplicates(&photos);
-        assert!(groups.is_empty(), "Same scene, different composition: must NOT group");
+        assert!(
+            groups.is_empty(),
+            "Same scene, different composition: must NOT group"
+        );
     }
 
     #[test]
@@ -2159,7 +2565,11 @@ mod tests {
         ];
 
         let groups = find_duplicates(&photos);
-        assert_eq!(groups.len(), 1, "Recompressed JPEG should group by perceptual hash");
+        assert_eq!(
+            groups.len(),
+            1,
+            "Recompressed JPEG should group by perceptual hash"
+        );
     }
 
     #[test]
@@ -2176,7 +2586,11 @@ mod tests {
         ];
 
         let groups = find_duplicates(&photos);
-        assert_eq!(groups.len(), 2, "Visually unrelated SHA groups must stay separate");
+        assert_eq!(
+            groups.len(),
+            2,
+            "Visually unrelated SHA groups must stay separate"
+        );
     }
 
     // ── Phase 5: Attach orphaned non-phash photos by EXIF ──────────
@@ -2225,8 +2639,20 @@ mod tests {
     #[test]
     fn test_orphaned_heic_no_exif_stays_ungrouped() {
         // HEIC without EXIF data should remain ungrouped
-        let jpeg1 = make_photo_with_exif(1, "sha_j1", Some(0b1111_0000), "2024-12-24 15:08:18", "iPhone 16");
-        let jpeg2 = make_photo_with_exif(2, "sha_j2", Some(0b1111_0001), "2024-12-24 15:08:18", "iPhone 16");
+        let jpeg1 = make_photo_with_exif(
+            1,
+            "sha_j1",
+            Some(0b1111_0000),
+            "2024-12-24 15:08:18",
+            "iPhone 16",
+        );
+        let jpeg2 = make_photo_with_exif(
+            2,
+            "sha_j2",
+            Some(0b1111_0001),
+            "2024-12-24 15:08:18",
+            "iPhone 16",
+        );
         let heic = {
             let mut p = make_photo(3, "sha_heic", None);
             p.dhash = None;
@@ -2240,16 +2666,32 @@ mod tests {
 
         assert_eq!(groups.len(), 1, "Only one group from JPEGs");
         let ids: HashSet<i64> = groups[0].member_ids.iter().copied().collect();
-        assert!(!ids.contains(&3), "HEIC without EXIF should NOT be attached");
+        assert!(
+            !ids.contains(&3),
+            "HEIC without EXIF should NOT be attached"
+        );
     }
 
     #[test]
     fn test_orphaned_heic_no_matching_group_stays_ungrouped() {
         // HEIC with EXIF but no grouped photo shares the key
-        let jpeg1 = make_photo_with_exif(1, "sha_j1", Some(0b1111_0000), "2024-12-24 15:08:18", "iPhone 16");
-        let jpeg2 = make_photo_with_exif(2, "sha_j2", Some(0b1111_0001), "2024-12-24 15:08:18", "iPhone 16");
+        let jpeg1 = make_photo_with_exif(
+            1,
+            "sha_j1",
+            Some(0b1111_0000),
+            "2024-12-24 15:08:18",
+            "iPhone 16",
+        );
+        let jpeg2 = make_photo_with_exif(
+            2,
+            "sha_j2",
+            Some(0b1111_0001),
+            "2024-12-24 15:08:18",
+            "iPhone 16",
+        );
         let heic = {
-            let mut p = make_photo_with_exif(3, "sha_heic", None, "2025-01-01 10:00:00", "Canon R5");
+            let mut p =
+                make_photo_with_exif(3, "sha_heic", None, "2025-01-01 10:00:00", "Canon R5");
             p.dhash = None;
             p.format = PhotoFormat::Heic;
             p
@@ -2260,7 +2702,10 @@ mod tests {
 
         assert_eq!(groups.len(), 1, "Only one group from JPEGs");
         let ids: HashSet<i64> = groups[0].member_ids.iter().copied().collect();
-        assert!(!ids.contains(&3), "HEIC with different EXIF should NOT be attached");
+        assert!(
+            !ids.contains(&3),
+            "HEIC with different EXIF should NOT be attached"
+        );
     }
 
     #[test]

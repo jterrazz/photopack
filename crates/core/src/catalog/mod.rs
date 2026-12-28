@@ -152,10 +152,8 @@ impl Catalog {
         )?;
 
         // Delete the source
-        self.conn.execute(
-            "DELETE FROM sources WHERE id = ?1",
-            params![source.id],
-        )?;
+        self.conn
+            .execute("DELETE FROM sources WHERE id = ?1", params![source.id])?;
 
         Ok((source, photo_count as usize))
     }
@@ -167,12 +165,17 @@ impl Catalog {
             return Ok(0);
         }
 
-        let path_strs: Vec<String> = paths.iter().map(|p| p.to_string_lossy().into_owned()).collect();
+        let path_strs: Vec<String> = paths
+            .iter()
+            .map(|p| p.to_string_lossy().into_owned())
+            .collect();
         let mut total_removed = 0usize;
 
         // Process in chunks to respect SQLite variable limits
         for chunk in path_strs.chunks(500) {
-            let placeholders: String = chunk.iter().enumerate()
+            let placeholders: String = chunk
+                .iter()
+                .enumerate()
                 .map(|(i, _)| format!("?{}", i + 1))
                 .collect::<Vec<_>>()
                 .join(",");
@@ -382,7 +385,10 @@ impl Catalog {
             .prepare("SELECT path, mtime FROM photos WHERE source_id = ?1")?;
         let rows = stmt
             .query_map(params![source_id], |row| {
-                Ok((PathBuf::from(row.get::<_, String>(0)?), row.get::<_, i64>(1)?))
+                Ok((
+                    PathBuf::from(row.get::<_, String>(0)?),
+                    row.get::<_, i64>(1)?,
+                ))
             })?
             .collect::<std::result::Result<Vec<_>, _>>()?;
         Ok(rows.into_iter().collect())
@@ -390,14 +396,18 @@ impl Catalog {
 
     /// Look up existing perceptual hashes by SHA-256 values.
     /// Returns a map from sha256 to (phash, Option<dhash>) for entries that have phash.
-    pub fn get_phashes_by_sha256s(&self, sha256s: &[&str]) -> Result<HashMap<String, (u64, Option<u64>)>> {
+    pub fn get_phashes_by_sha256s(
+        &self,
+        sha256s: &[&str],
+    ) -> Result<HashMap<String, (u64, Option<u64>)>> {
         if sha256s.is_empty() {
             return Ok(HashMap::new());
         }
         let mut result = HashMap::new();
         // Query in batches to avoid SQLite variable limits
         for chunk in sha256s.chunks(500) {
-            let placeholders: Vec<String> = (0..chunk.len()).map(|i| format!("?{}", i + 1)).collect();
+            let placeholders: Vec<String> =
+                (0..chunk.len()).map(|i| format!("?{}", i + 1)).collect();
             let sql = format!(
                 "SELECT sha256, phash, dhash FROM photos WHERE sha256 IN ({}) AND phash IS NOT NULL GROUP BY sha256",
                 placeholders.join(", ")
@@ -511,7 +521,12 @@ impl Catalog {
         Ok(())
     }
 
-    pub fn insert_group(&self, source_of_truth_id: i64, confidence: Confidence, member_ids: &[i64]) -> Result<i64> {
+    pub fn insert_group(
+        &self,
+        source_of_truth_id: i64,
+        confidence: Confidence,
+        member_ids: &[i64],
+    ) -> Result<i64> {
         self.conn.execute(
             "INSERT INTO duplicate_groups (source_of_truth_id, confidence) VALUES (?1, ?2)",
             params![source_of_truth_id, confidence.as_str()],
@@ -528,7 +543,10 @@ impl Catalog {
     }
 
     /// Clear existing groups and insert new ones in a single transaction.
-    pub fn replace_groups_batch(&mut self, groups: &[(i64, Confidence, Vec<i64>)]) -> Result<Vec<i64>> {
+    pub fn replace_groups_batch(
+        &mut self,
+        groups: &[(i64, Confidence, Vec<i64>)],
+    ) -> Result<Vec<i64>> {
         let tx = self.conn.transaction()?;
 
         tx.execute("DELETE FROM group_members", [])?;
@@ -598,9 +616,9 @@ impl Catalog {
                 };
 
                 Ok((
-                    row.get::<_, i64>(0)?,       // group id
-                    row.get::<_, i64>(1)?,       // sot_id
-                    row.get::<_, String>(2)?,    // confidence
+                    row.get::<_, i64>(0)?,    // group id
+                    row.get::<_, i64>(1)?,    // sot_id
+                    row.get::<_, String>(2)?, // confidence
                     PhotoFile {
                         id: row.get(3)?,
                         source_id: row.get(4)?,
@@ -622,12 +640,10 @@ impl Catalog {
         let mut group_order: Vec<i64> = Vec::new();
 
         for (group_id, sot_id, conf_str, photo) in rows {
-            let entry = group_map
-                .entry(group_id)
-                .or_insert_with(|| {
-                    group_order.push(group_id);
-                    (sot_id, conf_str.clone(), Vec::new())
-                });
+            let entry = group_map.entry(group_id).or_insert_with(|| {
+                group_order.push(group_id);
+                (sot_id, conf_str.clone(), Vec::new())
+            });
             entry.2.push(photo);
         }
 
@@ -667,22 +683,22 @@ impl Catalog {
     }
 
     pub fn count_groups(&self) -> Result<usize> {
-        let count: i64 = self
-            .conn
-            .query_row("SELECT COUNT(*) FROM duplicate_groups", [], |row| row.get(0))?;
+        let count: i64 =
+            self.conn
+                .query_row("SELECT COUNT(*) FROM duplicate_groups", [], |row| {
+                    row.get(0)
+                })?;
         Ok(count as usize)
     }
 
     pub fn count_duplicate_photos(&self) -> Result<usize> {
-        let count: i64 = self
-            .conn
-            .query_row(
-                "SELECT COUNT(DISTINCT gm.photo_id) FROM group_members gm
+        let count: i64 = self.conn.query_row(
+            "SELECT COUNT(DISTINCT gm.photo_id) FROM group_members gm
                  JOIN duplicate_groups dg ON gm.group_id = dg.id
                  WHERE gm.photo_id != dg.source_of_truth_id",
-                [],
-                |row| row.get(0),
-            )?;
+            [],
+            |row| row.get(0),
+        )?;
         Ok(count as usize)
     }
 
@@ -869,7 +885,9 @@ mod tests {
     fn test_update_source_scanned() {
         let (catalog, source, _tmp) = make_catalog_with_source();
 
-        catalog.update_source_scanned(source.id, 1700000000).unwrap();
+        catalog
+            .update_source_scanned(source.id, 1700000000)
+            .unwrap();
         let sources = catalog.list_sources().unwrap();
         assert_eq!(sources[0].last_scanned, Some(1700000000));
     }
@@ -909,16 +927,24 @@ mod tests {
     #[test]
     fn test_remove_source_not_registered() {
         let catalog = Catalog::open_in_memory().unwrap();
-        let err = catalog.remove_source(Path::new("/nonexistent")).unwrap_err();
+        let err = catalog
+            .remove_source(Path::new("/nonexistent"))
+            .unwrap_err();
         assert!(matches!(err, Error::SourceNotRegistered(_)));
     }
 
     #[test]
     fn test_remove_source_cleans_empty_groups() {
         let (catalog, source, _tmp) = make_catalog_with_source();
-        let id_a = catalog.upsert_photo(&make_photo(source.id, "/tmp/a.jpg", "aaa")).unwrap();
-        let id_b = catalog.upsert_photo(&make_photo(source.id, "/tmp/b.jpg", "aaa")).unwrap();
-        catalog.insert_group(id_a, Confidence::Certain, &[id_a, id_b]).unwrap();
+        let id_a = catalog
+            .upsert_photo(&make_photo(source.id, "/tmp/a.jpg", "aaa"))
+            .unwrap();
+        let id_b = catalog
+            .upsert_photo(&make_photo(source.id, "/tmp/b.jpg", "aaa"))
+            .unwrap();
+        catalog
+            .insert_group(id_a, Confidence::Certain, &[id_a, id_b])
+            .unwrap();
 
         assert_eq!(catalog.count_groups().unwrap(), 1);
 
@@ -991,10 +1017,20 @@ mod tests {
         let (catalog, source, _tmp) = make_catalog_with_source();
         let photo = make_photo(source.id, "/tmp/mtime.jpg", "mtime_hash");
 
-        assert_eq!(catalog.get_photo_mtime(Path::new("/tmp/mtime.jpg")).unwrap(), None);
+        assert_eq!(
+            catalog
+                .get_photo_mtime(Path::new("/tmp/mtime.jpg"))
+                .unwrap(),
+            None
+        );
 
         catalog.upsert_photo(&photo).unwrap();
-        assert_eq!(catalog.get_photo_mtime(Path::new("/tmp/mtime.jpg")).unwrap(), Some(1000));
+        assert_eq!(
+            catalog
+                .get_photo_mtime(Path::new("/tmp/mtime.jpg"))
+                .unwrap(),
+            Some(1000)
+        );
     }
 
     #[test]
@@ -1002,8 +1038,12 @@ mod tests {
         let (catalog, source, _tmp) = make_catalog_with_source();
         assert_eq!(catalog.count_photos().unwrap(), 0);
 
-        catalog.upsert_photo(&make_photo(source.id, "/tmp/a.jpg", "aaa")).unwrap();
-        catalog.upsert_photo(&make_photo(source.id, "/tmp/b.jpg", "bbb")).unwrap();
+        catalog
+            .upsert_photo(&make_photo(source.id, "/tmp/a.jpg", "aaa"))
+            .unwrap();
+        catalog
+            .upsert_photo(&make_photo(source.id, "/tmp/b.jpg", "bbb"))
+            .unwrap();
         assert_eq!(catalog.count_photos().unwrap(), 2);
     }
 
@@ -1012,10 +1052,16 @@ mod tests {
     #[test]
     fn test_insert_and_get_group() {
         let (catalog, source, _tmp) = make_catalog_with_source();
-        let id_a = catalog.upsert_photo(&make_photo(source.id, "/tmp/a.jpg", "aaa")).unwrap();
-        let id_b = catalog.upsert_photo(&make_photo(source.id, "/tmp/b.jpg", "aaa")).unwrap();
+        let id_a = catalog
+            .upsert_photo(&make_photo(source.id, "/tmp/a.jpg", "aaa"))
+            .unwrap();
+        let id_b = catalog
+            .upsert_photo(&make_photo(source.id, "/tmp/b.jpg", "aaa"))
+            .unwrap();
 
-        let group_id = catalog.insert_group(id_a, Confidence::Certain, &[id_a, id_b]).unwrap();
+        let group_id = catalog
+            .insert_group(id_a, Confidence::Certain, &[id_a, id_b])
+            .unwrap();
         assert!(group_id > 0);
 
         let group = catalog.get_group(group_id).unwrap();
@@ -1028,13 +1074,25 @@ mod tests {
     #[test]
     fn test_list_groups() {
         let (catalog, source, _tmp) = make_catalog_with_source();
-        let id_a = catalog.upsert_photo(&make_photo(source.id, "/tmp/a.jpg", "aaa")).unwrap();
-        let id_b = catalog.upsert_photo(&make_photo(source.id, "/tmp/b.jpg", "aaa")).unwrap();
-        let id_c = catalog.upsert_photo(&make_photo(source.id, "/tmp/c.jpg", "ccc")).unwrap();
-        let id_d = catalog.upsert_photo(&make_photo(source.id, "/tmp/d.jpg", "ccc")).unwrap();
+        let id_a = catalog
+            .upsert_photo(&make_photo(source.id, "/tmp/a.jpg", "aaa"))
+            .unwrap();
+        let id_b = catalog
+            .upsert_photo(&make_photo(source.id, "/tmp/b.jpg", "aaa"))
+            .unwrap();
+        let id_c = catalog
+            .upsert_photo(&make_photo(source.id, "/tmp/c.jpg", "ccc"))
+            .unwrap();
+        let id_d = catalog
+            .upsert_photo(&make_photo(source.id, "/tmp/d.jpg", "ccc"))
+            .unwrap();
 
-        catalog.insert_group(id_a, Confidence::Certain, &[id_a, id_b]).unwrap();
-        catalog.insert_group(id_c, Confidence::High, &[id_c, id_d]).unwrap();
+        catalog
+            .insert_group(id_a, Confidence::Certain, &[id_a, id_b])
+            .unwrap();
+        catalog
+            .insert_group(id_c, Confidence::High, &[id_c, id_d])
+            .unwrap();
 
         let groups = catalog.list_groups().unwrap();
         assert_eq!(groups.len(), 2);
@@ -1052,9 +1110,15 @@ mod tests {
         let (catalog, source, _tmp) = make_catalog_with_source();
         assert_eq!(catalog.count_groups().unwrap(), 0);
 
-        let id_a = catalog.upsert_photo(&make_photo(source.id, "/tmp/a.jpg", "aaa")).unwrap();
-        let id_b = catalog.upsert_photo(&make_photo(source.id, "/tmp/b.jpg", "aaa")).unwrap();
-        catalog.insert_group(id_a, Confidence::Certain, &[id_a, id_b]).unwrap();
+        let id_a = catalog
+            .upsert_photo(&make_photo(source.id, "/tmp/a.jpg", "aaa"))
+            .unwrap();
+        let id_b = catalog
+            .upsert_photo(&make_photo(source.id, "/tmp/b.jpg", "aaa"))
+            .unwrap();
+        catalog
+            .insert_group(id_a, Confidence::Certain, &[id_a, id_b])
+            .unwrap();
 
         assert_eq!(catalog.count_groups().unwrap(), 1);
     }
@@ -1062,12 +1126,20 @@ mod tests {
     #[test]
     fn test_count_duplicate_photos() {
         let (catalog, source, _tmp) = make_catalog_with_source();
-        let id_a = catalog.upsert_photo(&make_photo(source.id, "/tmp/a.jpg", "aaa")).unwrap();
-        let id_b = catalog.upsert_photo(&make_photo(source.id, "/tmp/b.jpg", "aaa")).unwrap();
-        let id_c = catalog.upsert_photo(&make_photo(source.id, "/tmp/c.jpg", "aaa")).unwrap();
+        let id_a = catalog
+            .upsert_photo(&make_photo(source.id, "/tmp/a.jpg", "aaa"))
+            .unwrap();
+        let id_b = catalog
+            .upsert_photo(&make_photo(source.id, "/tmp/b.jpg", "aaa"))
+            .unwrap();
+        let id_c = catalog
+            .upsert_photo(&make_photo(source.id, "/tmp/c.jpg", "aaa"))
+            .unwrap();
 
         // a is source of truth, b and c are duplicates
-        catalog.insert_group(id_a, Confidence::Certain, &[id_a, id_b, id_c]).unwrap();
+        catalog
+            .insert_group(id_a, Confidence::Certain, &[id_a, id_b, id_c])
+            .unwrap();
 
         assert_eq!(catalog.count_duplicate_photos().unwrap(), 2);
     }
@@ -1075,9 +1147,15 @@ mod tests {
     #[test]
     fn test_clear_groups() {
         let (catalog, source, _tmp) = make_catalog_with_source();
-        let id_a = catalog.upsert_photo(&make_photo(source.id, "/tmp/a.jpg", "aaa")).unwrap();
-        let id_b = catalog.upsert_photo(&make_photo(source.id, "/tmp/b.jpg", "aaa")).unwrap();
-        catalog.insert_group(id_a, Confidence::Certain, &[id_a, id_b]).unwrap();
+        let id_a = catalog
+            .upsert_photo(&make_photo(source.id, "/tmp/a.jpg", "aaa"))
+            .unwrap();
+        let id_b = catalog
+            .upsert_photo(&make_photo(source.id, "/tmp/b.jpg", "aaa"))
+            .unwrap();
+        catalog
+            .insert_group(id_a, Confidence::Certain, &[id_a, id_b])
+            .unwrap();
 
         assert_eq!(catalog.count_groups().unwrap(), 1);
         catalog.clear_groups().unwrap();
@@ -1090,9 +1168,18 @@ mod tests {
     fn test_format_roundtrip() {
         let (catalog, source, _tmp) = make_catalog_with_source();
         let formats = [
-            PhotoFormat::Jpeg, PhotoFormat::Png, PhotoFormat::Tiff, PhotoFormat::Webp,
-            PhotoFormat::Heic, PhotoFormat::Cr2, PhotoFormat::Cr3, PhotoFormat::Nef,
-            PhotoFormat::Arw, PhotoFormat::Orf, PhotoFormat::Raf, PhotoFormat::Rw2,
+            PhotoFormat::Jpeg,
+            PhotoFormat::Png,
+            PhotoFormat::Tiff,
+            PhotoFormat::Webp,
+            PhotoFormat::Heic,
+            PhotoFormat::Cr2,
+            PhotoFormat::Cr3,
+            PhotoFormat::Nef,
+            PhotoFormat::Arw,
+            PhotoFormat::Orf,
+            PhotoFormat::Raf,
+            PhotoFormat::Rw2,
             PhotoFormat::Dng,
         ];
 
@@ -1112,12 +1199,19 @@ mod tests {
     #[test]
     fn test_confidence_roundtrip() {
         let (catalog, source, _tmp) = make_catalog_with_source();
-        let id_a = catalog.upsert_photo(&make_photo(source.id, "/tmp/a.jpg", "aaa")).unwrap();
-        let id_b = catalog.upsert_photo(&make_photo(source.id, "/tmp/b.jpg", "bbb")).unwrap();
+        let id_a = catalog
+            .upsert_photo(&make_photo(source.id, "/tmp/a.jpg", "aaa"))
+            .unwrap();
+        let id_b = catalog
+            .upsert_photo(&make_photo(source.id, "/tmp/b.jpg", "bbb"))
+            .unwrap();
 
         let confidences = [
-            Confidence::Certain, Confidence::NearCertain, Confidence::High,
-            Confidence::Probable, Confidence::Low,
+            Confidence::Certain,
+            Confidence::NearCertain,
+            Confidence::High,
+            Confidence::Probable,
+            Confidence::Low,
         ];
 
         for conf in &confidences {
@@ -1205,7 +1299,9 @@ mod tests {
         assert_eq!(count, 1);
 
         let photos = catalog.list_all_photos().unwrap();
-        assert!(photos.iter().all(|p| p.phash.is_none() && p.dhash.is_none()));
+        assert!(photos
+            .iter()
+            .all(|p| p.phash.is_none() && p.dhash.is_none()));
     }
 
     #[test]
@@ -1242,11 +1338,17 @@ mod tests {
 
         {
             let catalog = Catalog::open(&db_path).unwrap();
-            assert_eq!(catalog.get_config("schema_version").unwrap(), Some("1".to_string()));
+            assert_eq!(
+                catalog.get_config("schema_version").unwrap(),
+                Some("1".to_string())
+            );
         }
         {
             let catalog = Catalog::open(&db_path).unwrap();
-            assert_eq!(catalog.get_config("schema_version").unwrap(), Some("1".to_string()));
+            assert_eq!(
+                catalog.get_config("schema_version").unwrap(),
+                Some("1".to_string())
+            );
         }
     }
 
@@ -1259,14 +1361,22 @@ mod tests {
 
         // Verify no schema_version key exists yet.
         let v: Option<String> = conn
-            .query_row("SELECT value FROM config WHERE key = 'schema_version'", [], |r| r.get(0))
+            .query_row(
+                "SELECT value FROM config WHERE key = 'schema_version'",
+                [],
+                |r| r.get(0),
+            )
             .ok();
         assert!(v.is_none());
 
         // Running migrate should set it to 1.
         schema::migrate(&conn).unwrap();
         let v: String = conn
-            .query_row("SELECT value FROM config WHERE key = 'schema_version'", [], |r| r.get(0))
+            .query_row(
+                "SELECT value FROM config WHERE key = 'schema_version'",
+                [],
+                |r| r.get(0),
+            )
             .unwrap();
         assert_eq!(v, "1");
     }
@@ -1296,7 +1406,11 @@ mod tests {
         schema::migrate(&conn).unwrap();
         schema::migrate(&conn).unwrap(); // second call is a no-op
         let v: String = conn
-            .query_row("SELECT value FROM config WHERE key = 'schema_version'", [], |r| r.get(0))
+            .query_row(
+                "SELECT value FROM config WHERE key = 'schema_version'",
+                [],
+                |r| r.get(0),
+            )
             .unwrap();
         assert_eq!(v, "1");
     }
@@ -1315,7 +1429,16 @@ mod tests {
             .unwrap()
             .map(|r| r.unwrap())
             .collect();
-        assert_eq!(tables, vec!["config", "duplicate_groups", "group_members", "photos", "sources"]);
+        assert_eq!(
+            tables,
+            vec![
+                "config",
+                "duplicate_groups",
+                "group_members",
+                "photos",
+                "sources"
+            ]
+        );
     }
 
     #[test]
@@ -1357,10 +1480,22 @@ mod tests {
         assert_eq!(
             columns,
             vec![
-                "id", "source_id", "path", "size", "format", "sha256",
-                "phash", "dhash", "mtime", "exif_date", "exif_camera_make",
-                "exif_camera_model", "exif_gps_lat", "exif_gps_lon",
-                "exif_width", "exif_height",
+                "id",
+                "source_id",
+                "path",
+                "size",
+                "format",
+                "sha256",
+                "phash",
+                "dhash",
+                "mtime",
+                "exif_date",
+                "exif_camera_make",
+                "exif_camera_model",
+                "exif_gps_lat",
+                "exif_gps_lon",
+                "exif_width",
+                "exif_height",
             ]
         );
     }
@@ -1388,17 +1523,27 @@ mod tests {
 
         // Tables (sorted alphabetically)
         assert!(normalized.iter().any(|s| s.contains("CREATE TABLE config")));
-        assert!(normalized.iter().any(|s| s.contains("CREATE TABLE duplicate_groups")));
-        assert!(normalized.iter().any(|s| s.contains("CREATE TABLE group_members")));
+        assert!(normalized
+            .iter()
+            .any(|s| s.contains("CREATE TABLE duplicate_groups")));
+        assert!(normalized
+            .iter()
+            .any(|s| s.contains("CREATE TABLE group_members")));
         assert!(normalized.iter().any(|s| s.contains("CREATE TABLE photos")));
-        assert!(normalized.iter().any(|s| s.contains("CREATE TABLE sources")));
+        assert!(normalized
+            .iter()
+            .any(|s| s.contains("CREATE TABLE sources")));
 
         // Indexes
         assert!(normalized.iter().any(|s| s.contains("idx_photos_sha256")));
         assert!(normalized.iter().any(|s| s.contains("idx_photos_source")));
         assert!(normalized.iter().any(|s| s.contains("idx_photos_path")));
-        assert!(normalized.iter().any(|s| s.contains("idx_photos_source_mtime")));
-        assert!(normalized.iter().any(|s| s.contains("idx_group_members_photo")));
+        assert!(normalized
+            .iter()
+            .any(|s| s.contains("idx_photos_source_mtime")));
+        assert!(normalized
+            .iter()
+            .any(|s| s.contains("idx_group_members_photo")));
     }
 
     // ── Data integrity ──────────────────────────────────────────
@@ -1418,9 +1563,15 @@ mod tests {
             let photo = make_photo(source_id, "/tmp/survive.jpg", "survive_hash");
             catalog.upsert_photo(&photo).unwrap();
 
-            let id_a = catalog.upsert_photo(&make_photo(source_id, "/tmp/ga.jpg", "ga")).unwrap();
-            let id_b = catalog.upsert_photo(&make_photo(source_id, "/tmp/gb.jpg", "gb")).unwrap();
-            catalog.insert_group(id_a, Confidence::High, &[id_a, id_b]).unwrap();
+            let id_a = catalog
+                .upsert_photo(&make_photo(source_id, "/tmp/ga.jpg", "ga"))
+                .unwrap();
+            let id_b = catalog
+                .upsert_photo(&make_photo(source_id, "/tmp/gb.jpg", "gb"))
+                .unwrap();
+            catalog
+                .insert_group(id_a, Confidence::High, &[id_a, id_b])
+                .unwrap();
 
             catalog.set_config("test_key", "test_value").unwrap();
         }
@@ -1436,7 +1587,10 @@ mod tests {
             let groups = catalog.list_groups().unwrap();
             assert_eq!(groups.len(), 1);
 
-            assert_eq!(catalog.get_config("test_key").unwrap(), Some("test_value".to_string()));
+            assert_eq!(
+                catalog.get_config("test_key").unwrap(),
+                Some("test_value".to_string())
+            );
         }
     }
 
@@ -1451,7 +1605,9 @@ mod tests {
     #[test]
     fn test_foreign_key_group_members_requires_valid_photo() {
         let (catalog, source, _tmp) = make_catalog_with_source();
-        let id_a = catalog.upsert_photo(&make_photo(source.id, "/tmp/a.jpg", "aaa")).unwrap();
+        let id_a = catalog
+            .upsert_photo(&make_photo(source.id, "/tmp/a.jpg", "aaa"))
+            .unwrap();
         let result = catalog.insert_group(id_a, Confidence::Certain, &[id_a, 9999]);
         assert!(result.is_err());
     }

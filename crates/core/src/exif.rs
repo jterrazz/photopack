@@ -68,11 +68,7 @@ pub fn extract_exif(path: &Path) -> Option<ExifData> {
 }
 
 /// Convert GPS DMS (degrees, minutes, seconds) to decimal degrees.
-fn extract_gps_coord(
-    exif: &exif::Exif,
-    coord_tag: Tag,
-    ref_tag: Tag,
-) -> Option<f64> {
+fn extract_gps_coord(exif: &exif::Exif, coord_tag: Tag, ref_tag: Tag) -> Option<f64> {
     let field = exif.get_field(coord_tag, In::PRIMARY)?;
     let rationals = match &field.value {
         Value::Rational(v) if v.len() >= 3 => v,

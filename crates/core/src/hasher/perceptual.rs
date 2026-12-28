@@ -185,7 +185,12 @@ fn load_jpeg_9x8(path: &Path) -> Option<[u8; 72]> {
 }
 
 /// Apply EXIF orientation to an RGB buffer, returning corrected buffer and new dimensions.
-fn apply_orientation_rgb(buf: &[u8], w: usize, h: usize, orientation: u8) -> (Vec<u8>, usize, usize) {
+fn apply_orientation_rgb(
+    buf: &[u8],
+    w: usize,
+    h: usize,
+    orientation: u8,
+) -> (Vec<u8>, usize, usize) {
     if orientation == 1 {
         return (buf.to_vec(), w, h);
     }

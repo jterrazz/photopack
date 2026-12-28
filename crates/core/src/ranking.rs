@@ -44,7 +44,7 @@ mod tests {
 
     #[test]
     fn test_raw_beats_jpeg() {
-        let photos = vec![
+        let photos = [
             make_photo(1, PhotoFormat::Jpeg, 5_000_000, 1000),
             make_photo(2, PhotoFormat::Cr2, 20_000_000, 1000),
         ];
@@ -55,7 +55,7 @@ mod tests {
 
     #[test]
     fn test_larger_file_wins_same_format() {
-        let photos = vec![
+        let photos = [
             make_photo(1, PhotoFormat::Jpeg, 3_000_000, 1000),
             make_photo(2, PhotoFormat::Jpeg, 5_000_000, 1000),
         ];
@@ -66,7 +66,7 @@ mod tests {
 
     #[test]
     fn test_older_mtime_wins_tiebreak() {
-        let photos = vec![
+        let photos = [
             make_photo(1, PhotoFormat::Jpeg, 5_000_000, 2000),
             make_photo(2, PhotoFormat::Jpeg, 5_000_000, 1000),
         ];

@@ -133,9 +133,7 @@ pub fn cleanup_pack_files(
             // Reconstruct format from string to get extension
             let ext = format_str_to_extension(format_str);
             let prefix = &sha256[..2];
-            let file_path = pack_path
-                .join(prefix)
-                .join(format!("{}.{}", sha256, ext));
+            let file_path = pack_path.join(prefix).join(format!("{}.{}", sha256, ext));
             if fs::remove_file(&file_path).is_ok() {
                 removed.push(file_path);
             }
@@ -175,18 +173,12 @@ mod tests {
 
     #[test]
     fn test_parse_exif_date_hyphenated() {
-        assert_eq!(
-            parse_exif_date("2024-06-15 12:30:00"),
-            Some((2024, 6, 15))
-        );
+        assert_eq!(parse_exif_date("2024-06-15 12:30:00"), Some((2024, 6, 15)));
     }
 
     #[test]
     fn test_parse_exif_date_colons() {
-        assert_eq!(
-            parse_exif_date("2024:01:15 12:00:00"),
-            Some((2024, 1, 15))
-        );
+        assert_eq!(parse_exif_date("2024:01:15 12:00:00"), Some((2024, 1, 15)));
     }
 
     #[test]
@@ -392,7 +384,9 @@ mod tests {
         let target = build_content_path(&pack, sha, PhotoFormat::Jpeg);
         assert_eq!(
             target,
-            PathBuf::from("/pack/a3/a3b1c9e8f7001122334455667788990011223344556677889900aabbccddeeff.jpg")
+            PathBuf::from(
+                "/pack/a3/a3b1c9e8f7001122334455667788990011223344556677889900aabbccddeeff.jpg"
+            )
         );
     }
 
@@ -438,7 +432,10 @@ mod tests {
         fs::write(&target, b"existing content").unwrap();
 
         let result = copy_photo_to_pack(&source, &target).unwrap();
-        assert!(!result, "should skip when target exists (content-addressed)");
+        assert!(
+            !result,
+            "should skip when target exists (content-addressed)"
+        );
         // Content should NOT be overwritten
         assert_eq!(fs::read(&target).unwrap(), b"existing content");
     }

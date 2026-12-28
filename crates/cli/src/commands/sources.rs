@@ -33,10 +33,7 @@ fn done_style() -> ProgressStyle {
 }
 
 fn source_display_name(source: &str) -> &str {
-    source
-        .rsplit('/')
-        .find(|s| !s.is_empty())
-        .unwrap_or(source)
+    source.rsplit('/').find(|s| !s.is_empty()).unwrap_or(source)
 }
 
 pub fn scan(vault: &mut Vault) -> Result<()> {
@@ -45,10 +42,7 @@ pub fn scan(vault: &mut Vault) -> Result<()> {
     let mut current_len: u64 = 0;
 
     vault.scan(Some(&mut |progress| match progress {
-        ScanProgress::SourceStart {
-            source,
-            file_count,
-        } => {
+        ScanProgress::SourceStart { source, file_count } => {
             // Finish any leftover active bar
             if let Some(pb) = active_pb.take() {
                 pb.finish_and_clear();

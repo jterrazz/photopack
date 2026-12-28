@@ -3,6 +3,7 @@ use std::path::Path;
 
 use rusqlite::Connection;
 
+use crate::domain::ExifData;
 use crate::error::Result;
 
 /// Embedded manifest stored inside the pack directory at `.photopack/manifest.sqlite`.
@@ -57,22 +58,22 @@ impl Manifest {
     }
 
     /// Insert or replace a pack file entry.
-    #[allow(clippy::too_many_arguments)]
     pub fn insert_file(
         &self,
         sha256: &str,
         original_filename: &str,
         format: &str,
         size: u64,
-        exif_date: Option<&str>,
-        camera_make: Option<&str>,
-        camera_model: Option<&str>,
+        exif: Option<&ExifData>,
     ) -> Result<()> {
         self.conn.execute(
             "INSERT OR REPLACE INTO pack_files
                 (sha256, original_filename, format, size, exif_date, camera_make, camera_model, added_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, datetime('now'))",
-            rusqlite::params![sha256, original_filename, format, size as i64, exif_date, camera_make, camera_model],
+            rusqlite::params![sha256, original_filename, format, size as i64,
+                exif.and_then(|data| data.date.as_deref()),
+                exif.and_then(|data| data.camera_make.as_deref()),
+                exif.and_then(|data| data.camera_model.as_deref())],
         )?;
         Ok(())
     }
@@ -89,18 +90,15 @@ impl Manifest {
 
     /// Remove a pack file entry. Returns true if a row was deleted.
     pub fn remove(&self, sha256: &str) -> Result<bool> {
-        let deleted = self.conn.execute(
-            "DELETE FROM pack_files WHERE sha256 = ?1",
-            [sha256],
-        )?;
+        let deleted = self
+            .conn
+            .execute("DELETE FROM pack_files WHERE sha256 = ?1", [sha256])?;
         Ok(deleted > 0)
     }
 
     /// List all entries as `(sha256, format)` pairs.
     pub fn list_entries(&self) -> Result<Vec<(String, String)>> {
-        let mut stmt = self
-            .conn
-            .prepare("SELECT sha256, format FROM pack_files")?;
+        let mut stmt = self.conn.prepare("SELECT sha256, format FROM pack_files")?;
         let entries = stmt
             .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
             .filter_map(|r| r.ok())
@@ -145,7 +143,7 @@ mod tests {
 
         assert!(!manifest.contains("abc123").unwrap());
         manifest
-            .insert_file("abc123", "photo.jpg", "JPEG", 1024, None, None, None)
+            .insert_file("abc123", "photo.jpg", "JPEG", 1024, None)
             .unwrap();
         assert!(manifest.contains("abc123").unwrap());
     }
@@ -156,7 +154,7 @@ mod tests {
         let manifest = Manifest::open(tmp.path()).unwrap();
 
         manifest
-            .insert_file("abc123", "photo.jpg", "JPEG", 1024, None, None, None)
+            .insert_file("abc123", "photo.jpg", "JPEG", 1024, None)
             .unwrap();
         assert!(manifest.contains("abc123").unwrap());
 
@@ -175,10 +173,10 @@ mod tests {
         let manifest = Manifest::open(tmp.path()).unwrap();
 
         manifest
-            .insert_file("aaa", "a.jpg", "JPEG", 100, None, None, None)
+            .insert_file("aaa", "a.jpg", "JPEG", 100, None)
             .unwrap();
         manifest
-            .insert_file("bbb", "b.cr2", "CR2", 200, None, None, None)
+            .insert_file("bbb", "b.cr2", "CR2", 200, None)
             .unwrap();
 
         let entries = manifest.list_entries().unwrap();
@@ -196,7 +194,7 @@ mod tests {
         let manifest = Manifest::open(tmp.path()).unwrap();
 
         manifest
-            .insert_file("abc123", "photo.jpg", "JPEG", 1024, None, None, None)
+            .insert_file("abc123", "photo.jpg", "JPEG", 1024, None)
             .unwrap();
         // Insert again with different metadata: should succeed (OR REPLACE)
         manifest
@@ -205,14 +203,29 @@ mod tests {
                 "renamed.jpg",
                 "JPEG",
                 2048,
-                Some("2024-01-01"),
-                Some("Canon"),
-                Some("EOS R5"),
+                Some(&ExifData {
+                    date: Some("2024-01-01".into()),
+                    camera_make: Some("Canon".into()),
+                    camera_model: Some("EOS R5".into()),
+                    gps_lat: None,
+                    gps_lon: None,
+                    width: None,
+                    height: None,
+                }),
             )
             .unwrap();
 
         let entries = manifest.list_entries().unwrap();
         assert_eq!(entries.len(), 1);
+        let metadata: (String, String, String) = manifest.conn.query_row(
+            "SELECT exif_date, camera_make, camera_model FROM pack_files WHERE sha256 = 'abc123'",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        ).unwrap();
+        assert_eq!(
+            metadata,
+            ("2024-01-01".into(), "Canon".into(), "EOS R5".into())
+        );
     }
 
     // ── Schema safety ───────────────────────────────────────────
@@ -249,8 +262,14 @@ mod tests {
         assert_eq!(
             columns,
             vec![
-                "sha256", "original_filename", "format", "size",
-                "exif_date", "camera_make", "camera_model", "added_at",
+                "sha256",
+                "original_filename",
+                "format",
+                "size",
+                "exif_date",
+                "camera_make",
+                "camera_model",
+                "added_at",
             ]
         );
     }
@@ -261,7 +280,7 @@ mod tests {
         {
             let manifest = Manifest::open(tmp.path()).unwrap();
             manifest
-                .insert_file("abc123", "photo.jpg", "JPEG", 1024, None, None, None)
+                .insert_file("abc123", "photo.jpg", "JPEG", 1024, None)
                 .unwrap();
         }
         {

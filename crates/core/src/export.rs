@@ -315,7 +315,10 @@ mod tests {
 
         // sips exits 0 even for missing files, but produces no output file
         let _ = convert_to_heic(&source, &target, 85);
-        assert!(!target.exists(), "no output should be created for missing source");
+        assert!(
+            !target.exists(),
+            "no output should be created for missing source"
+        );
     }
 
     #[cfg(target_os = "macos")]
@@ -334,7 +337,10 @@ mod tests {
 
         let source_bytes = fs::read(&source).unwrap();
         let target_bytes = fs::read(&target).unwrap();
-        assert_ne!(source_bytes, target_bytes, "HEIC output should differ from JPEG source");
+        assert_ne!(
+            source_bytes, target_bytes,
+            "HEIC output should differ from JPEG source"
+        );
     }
 
     #[cfg(target_os = "macos")]
