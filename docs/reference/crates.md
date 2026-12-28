@@ -12,7 +12,7 @@ each crate.
 | Tables        | `comfy-table`          | The dashboard and the list of files               |
 | Catalog       | `rusqlite` (`bundled`) | SQLite, with no system library to install         |
 | Images        | `image` 0.25           | PNG, TIFF, WebP, and JPEG when `turbojpeg` cannot |
-| JPEG          | `turbojpeg` 1.5        | libjpeg-turbo, an optional feature on by default  |
+| JPEG          | `turbojpeg` 1.6        | libjpeg-turbo, an optional feature on by default  |
 | Shrinking     | `fast_image_resize` 6  | The 9×8 image the hash is taken from              |
 | SHA-256       | `sha2`                 | Identity of a file                                |
 | EXIF          | `kamadak-exif`         | Date, camera, GPS, dimensions                     |
