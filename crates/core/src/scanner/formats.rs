@@ -22,8 +22,8 @@ pub fn format_from_extension(ext: &str) -> Option<PhotoFormat> {
 
 /// All supported file extensions.
 pub const SUPPORTED_EXTENSIONS: &[&str] = &[
-    "jpg", "jpeg", "png", "tif", "tiff", "webp", "heic", "heif",
-    "cr2", "cr3", "nef", "arw", "orf", "raf", "rw2", "dng",
+    "jpg", "jpeg", "png", "tif", "tiff", "webp", "heic", "heif", "cr2", "cr3", "nef", "arw", "orf",
+    "raf", "rw2", "dng",
 ];
 
 #[cfg(test)]

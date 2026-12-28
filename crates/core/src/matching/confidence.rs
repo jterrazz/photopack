@@ -23,7 +23,11 @@ pub fn confidence_from_hamming(distance: u32) -> Option<Confidence> {
 
 /// Combine two confidence levels, taking the lower (more conservative) one.
 pub fn combine_confidence(a: Confidence, b: Confidence) -> Confidence {
-    if a < b { a } else { b }
+    if a < b {
+        a
+    } else {
+        b
+    }
 }
 
 #[cfg(test)]
@@ -43,7 +47,13 @@ mod tests {
 
     #[test]
     fn test_combine_confidence() {
-        assert_eq!(combine_confidence(Confidence::Certain, Confidence::High), Confidence::High);
-        assert_eq!(combine_confidence(Confidence::Low, Confidence::Certain), Confidence::Low);
+        assert_eq!(
+            combine_confidence(Confidence::Certain, Confidence::High),
+            Confidence::High
+        );
+        assert_eq!(
+            combine_confidence(Confidence::Low, Confidence::Certain),
+            Confidence::Low
+        );
     }
 }

@@ -68,7 +68,11 @@ impl StatusData {
     }
 }
 
-pub(crate) fn compute_aggregates(photos: &[PhotoFile], groups: &[DuplicateGroup], data: &StatusData) -> Aggregates {
+pub(crate) fn compute_aggregates(
+    photos: &[PhotoFile],
+    groups: &[DuplicateGroup],
+    data: &StatusData,
+) -> Aggregates {
     let total_photos = photos.len();
     let total_groups = groups.len();
     let total_duplicates = photos.iter().filter(|p| data.is_duplicate(p.id)).count();
@@ -423,10 +427,7 @@ mod tests {
 
     #[test]
     fn test_status_data_multiple_groups() {
-        let groups = vec![
-            make_group(1, 10, &[10, 11]),
-            make_group(2, 20, &[20, 21]),
-        ];
+        let groups = vec![make_group(1, 10, &[10, 11]), make_group(2, 20, &[20, 21])];
         let data = StatusData::build(&groups);
 
         assert_eq!(data.photo_group.get(&10), Some(&1));
@@ -442,7 +443,7 @@ mod tests {
         let data = StatusData::build(&groups);
 
         assert!(!data.is_duplicate(10)); // SOT
-        assert!(data.is_duplicate(11));  // duplicate
+        assert!(data.is_duplicate(11)); // duplicate
     }
 
     #[test]
@@ -458,7 +459,7 @@ mod tests {
         let groups = vec![make_group(1, 10, &[10, 11])];
         let data = StatusData::build(&groups);
 
-        assert!(data.vault_eligible(10));  // the SOT is eligible
+        assert!(data.vault_eligible(10)); // the SOT is eligible
     }
 
     #[test]
@@ -482,14 +483,17 @@ mod tests {
         let data = StatusData::build(&[]);
         let agg = compute_aggregates(&[], &[], &data);
 
-        assert_eq!(agg, Aggregates {
-            total_photos: 0,
-            total_groups: 0,
-            total_duplicates: 0,
-            total_unique: 0,
-            total_disk: 0,
-            savings: 0,
-        });
+        assert_eq!(
+            agg,
+            Aggregates {
+                total_photos: 0,
+                total_groups: 0,
+                total_duplicates: 0,
+                total_unique: 0,
+                total_disk: 0,
+                savings: 0,
+            }
+        );
     }
 
     #[test]
@@ -502,36 +506,42 @@ mod tests {
         let data = StatusData::build(&[]);
         let agg = compute_aggregates(&photos, &[], &data);
 
-        assert_eq!(agg, Aggregates {
-            total_photos: 3,
-            total_groups: 0,
-            total_duplicates: 0,
-            total_unique: 3,
-            total_disk: 6000,
-            savings: 0,
-        });
+        assert_eq!(
+            agg,
+            Aggregates {
+                total_photos: 3,
+                total_groups: 0,
+                total_duplicates: 0,
+                total_unique: 3,
+                total_disk: 6000,
+                savings: 0,
+            }
+        );
     }
 
     #[test]
     fn test_aggregates_with_duplicates() {
         let photos = vec![
-            make_photo(10, 1, "/a.jpg", 5000),  // SOT
-            make_photo(11, 1, "/b.jpg", 3000),  // duplicate
-            make_photo(12, 1, "/c.jpg", 4000),  // duplicate
-            make_photo(20, 1, "/d.jpg", 2000),  // unique
+            make_photo(10, 1, "/a.jpg", 5000), // SOT
+            make_photo(11, 1, "/b.jpg", 3000), // duplicate
+            make_photo(12, 1, "/c.jpg", 4000), // duplicate
+            make_photo(20, 1, "/d.jpg", 2000), // unique
         ];
         let groups = vec![make_group(1, 10, &[10, 11, 12])];
         let data = StatusData::build(&groups);
         let agg = compute_aggregates(&photos, &groups, &data);
 
-        assert_eq!(agg, Aggregates {
-            total_photos: 4,
-            total_groups: 1,
-            total_duplicates: 2,
-            total_unique: 2, // SOT(10) + unique(20)
-            total_disk: 14000,
-            savings: 7000, // 3000 + 4000 (duplicate sizes)
-        });
+        assert_eq!(
+            agg,
+            Aggregates {
+                total_photos: 4,
+                total_groups: 1,
+                total_duplicates: 2,
+                total_unique: 2, // SOT(10) + unique(20)
+                total_disk: 14000,
+                savings: 7000, // 3000 + 4000 (duplicate sizes)
+            }
+        );
     }
 
     #[test]
@@ -542,21 +552,21 @@ mod tests {
             make_photo(20, 1, "/c.jpg", 2000),
             make_photo(21, 1, "/d.jpg", 2000),
         ];
-        let groups = vec![
-            make_group(1, 10, &[10, 11]),
-            make_group(2, 20, &[20, 21]),
-        ];
+        let groups = vec![make_group(1, 10, &[10, 11]), make_group(2, 20, &[20, 21])];
         let data = StatusData::build(&groups);
         let agg = compute_aggregates(&photos, &groups, &data);
 
-        assert_eq!(agg, Aggregates {
-            total_photos: 4,
-            total_groups: 2,
-            total_duplicates: 2,
-            total_unique: 2,
-            total_disk: 6000,
-            savings: 3000, // 1000 + 2000
-        });
+        assert_eq!(
+            agg,
+            Aggregates {
+                total_photos: 4,
+                total_groups: 2,
+                total_duplicates: 2,
+                total_unique: 2,
+                total_disk: 6000,
+                savings: 3000, // 1000 + 2000
+            }
+        );
     }
 
     #[test]
@@ -657,10 +667,7 @@ mod tests {
             make_photo(10, 1, "/g1_sot.jpg", 100),
             make_photo(11, 1, "/g1_dup.jpg", 100),
         ];
-        let groups = vec![
-            make_group(1, 10, &[10, 11]),
-            make_group(2, 20, &[20, 21]),
-        ];
+        let groups = vec![make_group(1, 10, &[10, 11]), make_group(2, 20, &[20, 21])];
         let data = StatusData::build(&groups);
         let (grouped, _) = sort_photos_for_display(&photos, &data);
 

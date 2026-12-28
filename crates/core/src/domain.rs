@@ -42,8 +42,14 @@ impl PhotoFormat {
     pub fn quality_tier(&self) -> u8 {
         match self {
             // RAW
-            Self::Cr2 | Self::Cr3 | Self::Nef | Self::Arw | Self::Orf | Self::Raf
-            | Self::Rw2 | Self::Dng => 0,
+            Self::Cr2
+            | Self::Cr3
+            | Self::Nef
+            | Self::Arw
+            | Self::Orf
+            | Self::Raf
+            | Self::Rw2
+            | Self::Dng => 0,
             // Lossless
             Self::Tiff => 1,
             Self::Png => 2,

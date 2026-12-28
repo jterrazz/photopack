@@ -63,9 +63,7 @@ fn default_catalog_path() -> String {
 
 fn dirs_path() -> PathBuf {
     let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
-    PathBuf::from(home)
-        .join(".photopack")
-        .join("catalog.db")
+    PathBuf::from(home).join(".photopack").join("catalog.db")
 }
 
 fn main() -> Result<()> {

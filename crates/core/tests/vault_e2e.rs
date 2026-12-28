@@ -67,7 +67,9 @@ fn test_add_source_nonexistent_path() {
     let tmp = tempfile::tempdir().unwrap();
     let vault = Vault::open(&tmp.path().join("catalog.db")).unwrap();
 
-    let err = vault.add_source(Path::new("/nonexistent/path")).unwrap_err();
+    let err = vault
+        .add_source(Path::new("/nonexistent/path"))
+        .unwrap_err();
     assert!(err.to_string().contains("does not exist"));
 }
 
@@ -121,7 +123,9 @@ fn test_remove_source_not_registered() {
     let tmp = tempfile::tempdir().unwrap();
     let vault = Vault::open(&tmp.path().join("catalog.db")).unwrap();
 
-    let err = vault.remove_source(Path::new("/nonexistent/source")).unwrap_err();
+    let err = vault
+        .remove_source(Path::new("/nonexistent/source"))
+        .unwrap_err();
     assert!(err.to_string().contains("not registered"));
 }
 
@@ -203,15 +207,11 @@ fn test_scan_unique_photos() {
 
     // Create 3 visually distinct images with different patterns
     // Horizontal gradient
-    let img1 = image::RgbImage::from_fn(64, 64, |x, _| {
-        image::Rgb([(x * 4) as u8, 0, 0])
-    });
+    let img1 = image::RgbImage::from_fn(64, 64, |x, _| image::Rgb([(x * 4) as u8, 0, 0]));
     img1.save(photos_dir.join("gradient_h.jpg")).unwrap();
 
     // Vertical gradient
-    let img2 = image::RgbImage::from_fn(64, 64, |_, y| {
-        image::Rgb([0, (y * 4) as u8, 0])
-    });
+    let img2 = image::RgbImage::from_fn(64, 64, |_, y| image::Rgb([0, (y * 4) as u8, 0]));
     img2.save(photos_dir.join("gradient_v.jpg")).unwrap();
 
     // Checkerboard
@@ -439,26 +439,24 @@ fn test_scan_with_progress_callback() {
 
     let mut events = Vec::new();
     vault
-        .scan(Some(&mut |progress| {
-            match &progress {
-                photopack_core::ScanProgress::SourceStart { file_count, .. } => {
-                    events.push(format!("start:{file_count}"));
-                }
-                photopack_core::ScanProgress::FileHashed { .. } => {
-                    events.push("hashed".to_string());
-                }
-                photopack_core::ScanProgress::AnalysisStart { count } => {
-                    events.push(format!("analysis_start:{count}"));
-                }
-                photopack_core::ScanProgress::AnalysisDone { .. } => {
-                    events.push("analysis_done".to_string());
-                }
-                photopack_core::ScanProgress::FilesRemoved { count } => {
-                    events.push(format!("removed:{count}"));
-                }
-                photopack_core::ScanProgress::PhaseComplete { phase } => {
-                    events.push(format!("phase:{phase}"));
-                }
+        .scan(Some(&mut |progress| match &progress {
+            photopack_core::ScanProgress::SourceStart { file_count, .. } => {
+                events.push(format!("start:{file_count}"));
+            }
+            photopack_core::ScanProgress::FileHashed { .. } => {
+                events.push("hashed".to_string());
+            }
+            photopack_core::ScanProgress::AnalysisStart { count } => {
+                events.push(format!("analysis_start:{count}"));
+            }
+            photopack_core::ScanProgress::AnalysisDone { .. } => {
+                events.push("analysis_done".to_string());
+            }
+            photopack_core::ScanProgress::FilesRemoved { count } => {
+                events.push(format!("removed:{count}"));
+            }
+            photopack_core::ScanProgress::PhaseComplete { phase } => {
+                events.push(format!("phase:{phase}"));
             }
         }))
         .unwrap();
@@ -628,7 +626,11 @@ fn test_scan_removes_deleted_file_from_group() {
     vault.scan(None).unwrap();
 
     assert_eq!(vault.status().unwrap().total_photos, 1);
-    assert_eq!(vault.status().unwrap().total_groups, 0, "no group with single file");
+    assert_eq!(
+        vault.status().unwrap().total_groups,
+        0,
+        "no group with single file"
+    );
 }
 
 /// Deleting from one source while other source retains its copy: cross-source stale cleanup.
@@ -656,7 +658,11 @@ fn test_scan_removes_stale_cross_source() {
     vault.scan(None).unwrap();
 
     assert_eq!(vault.status().unwrap().total_photos, 1);
-    assert_eq!(vault.status().unwrap().total_groups, 0, "single copy, no group");
+    assert_eq!(
+        vault.status().unwrap().total_groups,
+        0,
+        "single copy, no group"
+    );
 }
 
 /// Rescanning with all files intact should not remove anything.
@@ -868,18 +874,8 @@ fn test_multiple_images_cross_format_cross_directory() {
     create_png(&dir_b.join("gradient.png"), 200, 100, 50);
 
     // Image 2: coarse checkerboard (structurally very different from gradient)
-    create_jpeg_checkerboard(
-        &dir_a.join("checker.jpg"),
-        8,
-        [0, 0, 0],
-        [255, 255, 255],
-    );
-    create_png_checkerboard(
-        &dir_b.join("checker.png"),
-        8,
-        [0, 0, 0],
-        [255, 255, 255],
-    );
+    create_jpeg_checkerboard(&dir_a.join("checker.jpg"), 8, [0, 0, 0], [255, 255, 255]);
+    create_png_checkerboard(&dir_b.join("checker.png"), 8, [0, 0, 0], [255, 255, 255]);
 
     // Image 3: unique, no duplicate
     create_jpeg(&dir_a.join("unique.jpg"), 10, 255, 10);
@@ -950,7 +946,10 @@ fn test_scan_does_not_freeze_on_unsupported_format_files() {
 
     // HEIC is still indexed (by SHA) even though no perceptual hash
     let stats = vault.status().unwrap();
-    assert!(stats.total_photos >= 1, "at least the JPEG should be indexed");
+    assert!(
+        stats.total_photos >= 1,
+        "at least the JPEG should be indexed"
+    );
 }
 
 /// Cross-directory duplicates must have their source-of-truth correctly
@@ -977,7 +976,10 @@ fn test_cross_directory_duplicates_source_of_truth_in_group() {
     let group = &groups[0];
     assert_eq!(group.members.len(), 2);
     assert!(
-        group.members.iter().any(|m| m.id == group.source_of_truth_id),
+        group
+            .members
+            .iter()
+            .any(|m| m.id == group.source_of_truth_id),
         "source_of_truth_id must reference a member of the group"
     );
     // Both members should come from different sources
@@ -1045,7 +1047,7 @@ fn test_photos_api_correct_source_ids() {
 
     // Verify each photo's source_id matches the directory it came from
     for photo in &photos {
-        if photo.path.starts_with(&dir_a.canonicalize().unwrap()) {
+        if photo.path.starts_with(dir_a.canonicalize().unwrap()) {
             assert_eq!(photo.source_id, source_a.id);
         } else {
             assert_eq!(photo.source_id, source_b.id);
@@ -1123,11 +1125,7 @@ fn test_sequential_photos_same_exif_not_grouped() {
 
     // Photo 39: diagonal gradient, warm tones, top-left to bottom-right
     let img1 = image::RgbImage::from_fn(64, 64, |x, y| {
-        image::Rgb([
-            (x * 4) as u8,
-            (y * 4) as u8,
-            ((x + y) * 2) as u8,
-        ])
+        image::Rgb([(x * 4) as u8, (y * 4) as u8, ((x + y) * 2) as u8])
     });
     img1.save(dir.join("birthday_39.jpg")).unwrap();
 
@@ -1173,7 +1171,7 @@ fn test_similar_solid_color_photos_not_grouped() {
     // Slightly different blue sky: same palette but different structure
     let sky2 = image::RgbImage::from_fn(64, 64, |x, y| {
         image::Rgb([
-            55u8.wrapping_add((y / 8) as u8),  // swapped x/y gradient
+            55u8.wrapping_add((y / 8) as u8), // swapped x/y gradient
             105u8.wrapping_add((x / 8) as u8),
             200,
         ])
@@ -1204,15 +1202,11 @@ fn test_five_unique_patterns_all_ungrouped() {
     create_jpeg(&dir.join("photo_1.jpg"), 200, 50, 50);
 
     // Pattern 2: Vertical gradient (different from diagonal)
-    let vert = image::RgbImage::from_fn(64, 64, |_x, y| {
-        image::Rgb([0, (y * 4) as u8, 0])
-    });
+    let vert = image::RgbImage::from_fn(64, 64, |_x, y| image::Rgb([0, (y * 4) as u8, 0]));
     vert.save(dir.join("photo_2.jpg")).unwrap();
 
     // Pattern 3: Horizontal gradient
-    let horiz = image::RgbImage::from_fn(64, 64, |x, _y| {
-        image::Rgb([(x * 4) as u8, 0, 0])
-    });
+    let horiz = image::RgbImage::from_fn(64, 64, |x, _y| image::Rgb([(x * 4) as u8, 0, 0]));
     horiz.save(dir.join("photo_3.jpg")).unwrap();
 
     // Pattern 4: Checkerboard
@@ -1230,7 +1224,11 @@ fn test_five_unique_patterns_all_ungrouped() {
         let cx = (x as f32 - 32.0).abs();
         let cy = (y as f32 - 32.0).abs();
         let dist = (cx * cx + cy * cy).sqrt() as u8;
-        image::Rgb([dist.wrapping_mul(4), dist.wrapping_mul(2), 255 - dist.wrapping_mul(3)])
+        image::Rgb([
+            dist.wrapping_mul(4),
+            dist.wrapping_mul(2),
+            255 - dist.wrapping_mul(3),
+        ])
     });
     rings.save(dir.join("photo_5.jpg")).unwrap();
 
@@ -1269,7 +1267,12 @@ fn test_recompressed_jpeg_still_grouped() {
         let file = fs::File::create(dir.join("original.jpg")).unwrap();
         let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(file, 95);
         encoder
-            .encode(img.as_raw(), img.width(), img.height(), image::ExtendedColorType::Rgb8)
+            .encode(
+                img.as_raw(),
+                img.width(),
+                img.height(),
+                image::ExtendedColorType::Rgb8,
+            )
             .unwrap();
     }
 
@@ -1278,7 +1281,12 @@ fn test_recompressed_jpeg_still_grouped() {
         let file = fs::File::create(dir.join("recompressed.jpg")).unwrap();
         let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(file, 50);
         encoder
-            .encode(img.as_raw(), img.width(), img.height(), image::ExtendedColorType::Rgb8)
+            .encode(
+                img.as_raw(),
+                img.width(),
+                img.height(),
+                image::ExtendedColorType::Rgb8,
+            )
             .unwrap();
     }
 
@@ -1824,9 +1832,7 @@ fn test_vault_save_incremental_with_cross_format_group() {
     let mut first_copied = 0;
     vault
         .vault_save(Some(&mut |progress| {
-            if let photopack_core::vault_save::VaultSaveProgress::Complete {
-                copied, ..
-            } = progress
+            if let photopack_core::vault_save::VaultSaveProgress::Complete { copied, .. } = progress
             {
                 first_copied = copied;
             }
@@ -1840,9 +1846,7 @@ fn test_vault_save_incremental_with_cross_format_group() {
     vault
         .vault_save(Some(&mut |progress| {
             if let photopack_core::vault_save::VaultSaveProgress::Complete {
-                copied,
-                skipped,
-                ..
+                copied, skipped, ..
             } = progress
             {
                 second_copied = copied;
@@ -1865,10 +1869,7 @@ fn test_all_raw_formats_beat_jpeg() {
         fs::create_dir_all(&dir).unwrap();
 
         create_jpeg(&dir.join("photo.jpg"), 100, 100, 100);
-        copy_file(
-            &dir.join("photo.jpg"),
-            &dir.join(format!("photo.{ext}")),
-        );
+        copy_file(&dir.join("photo.jpg"), &dir.join(format!("photo.{ext}")));
 
         let mut vault = Vault::open(&tmp.path().join("catalog.db")).unwrap();
         vault.add_source(&dir).unwrap();
@@ -2006,9 +2007,7 @@ fn test_vault_save_creates_content_addressable_structure() {
     let pack_files = list_pack_files(&vault_dir);
     assert_eq!(pack_files.len(), 1);
 
-    let relative = pack_files[0]
-        .strip_prefix(&vault_dir)
-        .unwrap();
+    let relative = pack_files[0].strip_prefix(&vault_dir).unwrap();
     let components: Vec<_> = relative.components().collect();
     // Should be: {prefix} / {sha256}.{ext} (2 components)
     assert_eq!(
@@ -2053,9 +2052,7 @@ fn test_vault_save_incremental_skips_existing() {
     let mut first_copied = 0;
     vault
         .vault_save(Some(&mut |progress| {
-            if let photopack_core::vault_save::VaultSaveProgress::Complete {
-                copied, ..
-            } = progress
+            if let photopack_core::vault_save::VaultSaveProgress::Complete { copied, .. } = progress
             {
                 first_copied = copied;
             }
@@ -2067,9 +2064,8 @@ fn test_vault_save_incremental_skips_existing() {
     let mut second_skipped = 0;
     vault
         .vault_save(Some(&mut |progress| {
-            if let photopack_core::vault_save::VaultSaveProgress::Complete {
-                skipped, ..
-            } = progress
+            if let photopack_core::vault_save::VaultSaveProgress::Complete { skipped, .. } =
+                progress
             {
                 second_skipped = skipped;
             }
@@ -2148,7 +2144,11 @@ fn test_vault_set_auto_registers_source() {
     vault.set_vault_path(&vault_dir).unwrap();
 
     let sources = vault.sources().unwrap();
-    assert_eq!(sources.len(), 1, "Vault should be auto-registered as source");
+    assert_eq!(
+        sources.len(),
+        1,
+        "Vault should be auto-registered as source"
+    );
     assert_eq!(sources[0].path, vault_dir.canonicalize().unwrap());
 }
 
@@ -2180,17 +2180,19 @@ fn test_vault_save_empty_catalog() {
     let mut copied = usize::MAX;
     let mut skipped = usize::MAX;
     vault
-        .vault_save(Some(&mut |progress| {
-            match progress {
-                photopack_core::vault_save::VaultSaveProgress::Start { total: t } => {
-                    total = t;
-                }
-                photopack_core::vault_save::VaultSaveProgress::Complete { copied: c, skipped: s, .. } => {
-                    copied = c;
-                    skipped = s;
-                }
-                _ => {}
+        .vault_save(Some(&mut |progress| match progress {
+            photopack_core::vault_save::VaultSaveProgress::Start { total: t } => {
+                total = t;
             }
+            photopack_core::vault_save::VaultSaveProgress::Complete {
+                copied: c,
+                skipped: s,
+                ..
+            } => {
+                copied = c;
+                skipped = s;
+            }
+            _ => {}
         }))
         .unwrap();
 
@@ -2227,10 +2229,7 @@ fn test_vault_save_cross_format_picks_best_quality() {
         .iter()
         .filter(|p| p.extension().map(|x| x == "png").unwrap_or(false))
         .collect();
-    assert!(
-        !png_files.is_empty(),
-        "PNG should be present in the pack"
-    );
+    assert!(!png_files.is_empty(), "PNG should be present in the pack");
 }
 
 #[test]
@@ -2337,27 +2336,25 @@ fn test_vault_save_progress_events_order() {
 
     let mut events = Vec::new();
     vault
-        .vault_save(Some(&mut |progress| {
-            match progress {
-                photopack_core::vault_save::VaultSaveProgress::Start { total } => {
-                    events.push(format!("start:{total}"));
-                }
-                photopack_core::vault_save::VaultSaveProgress::Copied { .. } => {
-                    events.push("copied".to_string());
-                }
-                photopack_core::vault_save::VaultSaveProgress::Skipped { .. } => {
-                    events.push("skipped".to_string());
-                }
-                photopack_core::vault_save::VaultSaveProgress::Removed { .. } => {
-                    events.push("removed".to_string());
-                }
-                photopack_core::vault_save::VaultSaveProgress::Complete {
-                    copied,
-                    skipped,
-                    removed,
-                } => {
-                    events.push(format!("complete:{copied}:{skipped}:{removed}"));
-                }
+        .vault_save(Some(&mut |progress| match progress {
+            photopack_core::vault_save::VaultSaveProgress::Start { total } => {
+                events.push(format!("start:{total}"));
+            }
+            photopack_core::vault_save::VaultSaveProgress::Copied { .. } => {
+                events.push("copied".to_string());
+            }
+            photopack_core::vault_save::VaultSaveProgress::Skipped { .. } => {
+                events.push("skipped".to_string());
+            }
+            photopack_core::vault_save::VaultSaveProgress::Removed { .. } => {
+                events.push("removed".to_string());
+            }
+            photopack_core::vault_save::VaultSaveProgress::Complete {
+                copied,
+                skipped,
+                removed,
+            } => {
+                events.push(format!("complete:{copied}:{skipped}:{removed}"));
             }
         }))
         .unwrap();
@@ -2452,7 +2449,10 @@ fn test_nested_duplicates_across_different_sources() {
     fs::create_dir_all(&nested_b).unwrap();
 
     create_jpeg(&nested_a.join("sunset.jpg"), 10, 20, 30);
-    copy_file(&nested_a.join("sunset.jpg"), &nested_b.join("sunset_copy.jpg"));
+    copy_file(
+        &nested_a.join("sunset.jpg"),
+        &nested_b.join("sunset_copy.jpg"),
+    );
 
     let mut vault = Vault::open(&tmp.path().join("catalog.db")).unwrap();
     vault.add_source(&source_a).unwrap();
@@ -2530,8 +2530,14 @@ fn test_deeply_nested_photos_retain_correct_source_id() {
     let photos = vault.photos().unwrap();
     assert_eq!(photos.len(), 2);
 
-    let p1 = photos.iter().find(|p| p.path.to_string_lossy().contains("photo1")).unwrap();
-    let p2 = photos.iter().find(|p| p.path.to_string_lossy().contains("photo2")).unwrap();
+    let p1 = photos
+        .iter()
+        .find(|p| p.path.to_string_lossy().contains("photo1"))
+        .unwrap();
+    let p2 = photos
+        .iter()
+        .find(|p| p.path.to_string_lossy().contains("photo2"))
+        .unwrap();
     assert_eq!(p1.source_id, s1.id);
     assert_eq!(p2.source_id, s2.id);
 }
@@ -2602,7 +2608,11 @@ fn test_pack_content_addressable_structure() {
     let pack_files = list_pack_files(&vault_dir);
     assert_eq!(pack_files.len(), 1);
     let filename = pack_files[0].file_stem().unwrap().to_string_lossy();
-    assert_eq!(filename.as_ref(), sha256, "Pack filename must be the SHA-256 hash");
+    assert_eq!(
+        filename.as_ref(),
+        sha256,
+        "Pack filename must be the SHA-256 hash"
+    );
 }
 
 /// Hash the file content and verify it matches the filename.
@@ -2635,7 +2645,8 @@ fn test_pack_integrity_sha256_matches_filename() {
 
     let filename = pack_files[0].file_stem().unwrap().to_string_lossy();
     assert_eq!(
-        filename.as_ref(), hash,
+        filename.as_ref(),
+        hash,
         "File content SHA-256 must match filename"
     );
 }
@@ -2677,7 +2688,10 @@ fn test_pack_hash_dedup_identical_files() {
     fs::create_dir_all(&vault_dir).unwrap();
 
     create_jpeg(&photos_dir.join("original.jpg"), 100, 100, 100);
-    copy_file(&photos_dir.join("original.jpg"), &photos_dir.join("copy.jpg"));
+    copy_file(
+        &photos_dir.join("original.jpg"),
+        &photos_dir.join("copy.jpg"),
+    );
 
     let mut vault = Vault::open(&tmp.path().join("catalog.db")).unwrap();
     vault.add_source(&photos_dir).unwrap();
@@ -2687,7 +2701,8 @@ fn test_pack_hash_dedup_identical_files() {
 
     // Same SHA-256, so only 1 pack file
     assert_eq!(
-        count_files_recursive(&vault_dir), 1,
+        count_files_recursive(&vault_dir),
+        1,
         "Identical files should dedup to 1 pack file"
     );
 }
@@ -2718,12 +2733,19 @@ fn test_pack_cleanup_removes_stale_manifest_entries() {
     // Pack sync with empty catalog should clean up
     vault.vault_save(None).unwrap();
 
-    assert_eq!(count_files_recursive(&vault_dir), 0, "Stale pack file should be removed");
+    assert_eq!(
+        count_files_recursive(&vault_dir),
+        0,
+        "Stale pack file should be removed"
+    );
 
     // Manifest should also be empty
     let manifest = photopack_core::manifest::Manifest::open(&vault_dir).unwrap();
     let entries = manifest.list_entries().unwrap();
-    assert!(entries.is_empty(), "Manifest should have no entries after cleanup");
+    assert!(
+        entries.is_empty(),
+        "Manifest should have no entries after cleanup"
+    );
 }
 
 // ── Vault quality upgrade tests ─────────────────────────────────
@@ -2766,7 +2788,10 @@ fn test_vault_sync_replaces_lower_quality_with_raw() {
 
     // Verify CR2 is elected SOT
     let groups = vault.groups().unwrap();
-    assert!(!groups.is_empty(), "Should have at least one duplicate group");
+    assert!(
+        !groups.is_empty(),
+        "Should have at least one duplicate group"
+    );
     let sot = groups[0]
         .members
         .iter()
@@ -2892,9 +2917,7 @@ fn test_vault_sync_cleanup_reports_removed_count() {
             photopack_core::vault_save::VaultSaveProgress::Removed { .. } => {
                 events.push("removed".to_string());
             }
-            photopack_core::vault_save::VaultSaveProgress::Complete {
-                removed, ..
-            } => {
+            photopack_core::vault_save::VaultSaveProgress::Complete { removed, .. } => {
                 events.push(format!("complete_removed:{removed}"));
             }
             _ => {}
@@ -2906,10 +2929,16 @@ fn test_vault_sync_cleanup_reports_removed_count() {
         "Should emit Removed event for stale pack file"
     );
     assert!(
-        events.iter().any(|e| e.starts_with("complete_removed:") && !e.ends_with(":0")),
+        events
+            .iter()
+            .any(|e| e.starts_with("complete_removed:") && !e.ends_with(":0")),
         "Complete event should report non-zero removed count"
     );
-    assert_eq!(count_files_recursive(&vault_dir), 0, "Pack should be empty after cleanup");
+    assert_eq!(
+        count_files_recursive(&vault_dir),
+        0,
+        "Pack should be empty after cleanup"
+    );
 }
 
 // ── Export (HEIC conversion) tests ──────────────────────────────
@@ -2938,15 +2967,13 @@ fn test_export_converts_jpeg_to_heic() {
 
     assert_eq!(exported.len(), 1);
     assert_eq!(exported[0].path().extension().unwrap(), "heic");
-    assert!(
-        exported[0]
-            .path()
-            .file_stem()
-            .unwrap()
-            .to_str()
-            .unwrap()
-            .starts_with("photo")
-    );
+    assert!(exported[0]
+        .path()
+        .file_stem()
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .starts_with("photo"));
 }
 
 #[cfg(target_os = "macos")]
@@ -2992,7 +3019,8 @@ fn test_export_skips_existing() {
     use photopack_core::export::ExportProgress;
     let mut first_converted = 0;
     vault
-        .export(&export_dir,
+        .export(
+            &export_dir,
             85,
             Some(&mut |progress| {
                 if let ExportProgress::Complete { converted, .. } = progress {
@@ -3078,10 +3106,9 @@ fn test_export_progress_events_order() {
                 ExportProgress::Start { total } => events.push(format!("start:{total}")),
                 ExportProgress::Converted { .. } => events.push("converted".to_string()),
                 ExportProgress::Skipped { .. } => events.push("skipped".to_string()),
-                ExportProgress::Complete {
-                    converted,
-                    skipped,
-                } => events.push(format!("complete:{converted}:{skipped}")),
+                ExportProgress::Complete { converted, skipped } => {
+                    events.push(format!("complete:{converted}:{skipped}"))
+                }
             }),
         )
         .unwrap();
@@ -3251,15 +3278,9 @@ fn test_export_all_grouped_only_sots_exported() {
 
     // Create 2 groups of duplicates, no ungrouped photos
     create_jpeg(&photos_dir.join("g1_a.jpg"), 10, 20, 30);
-    copy_file(
-        &photos_dir.join("g1_a.jpg"),
-        &photos_dir.join("g1_b.jpg"),
-    );
+    copy_file(&photos_dir.join("g1_a.jpg"), &photos_dir.join("g1_b.jpg"));
     create_jpeg(&photos_dir.join("g2_a.jpg"), 200, 50, 175);
-    copy_file(
-        &photos_dir.join("g2_a.jpg"),
-        &photos_dir.join("g2_b.jpg"),
-    );
+    copy_file(&photos_dir.join("g2_a.jpg"), &photos_dir.join("g2_b.jpg"));
 
     let mut vault = Vault::open(&tmp.path().join("catalog.db")).unwrap();
     vault.add_source(&photos_dir).unwrap();
@@ -3572,8 +3593,14 @@ fn test_scan_invalidates_hashes_on_version_change() {
     vault.scan(None).unwrap();
 
     let photos = vault.photos().unwrap();
-    assert!(photos[0].phash.is_some(), "phash should be recomputed after version change");
-    assert!(photos[0].dhash.is_some(), "dhash should be recomputed after version change");
+    assert!(
+        photos[0].phash.is_some(),
+        "phash should be recomputed after version change"
+    );
+    assert!(
+        photos[0].dhash.is_some(),
+        "dhash should be recomputed after version change"
+    );
 }
 
 #[test]
@@ -3594,14 +3621,24 @@ fn test_scan_invalidates_stale_hashes_and_regroups_duplicates() {
         let file = fs::File::create(dir.join("original.jpg")).unwrap();
         let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(file, 95);
         encoder
-            .encode(img.as_raw(), img.width(), img.height(), image::ExtendedColorType::Rgb8)
+            .encode(
+                img.as_raw(),
+                img.width(),
+                img.height(),
+                image::ExtendedColorType::Rgb8,
+            )
             .unwrap();
     }
     {
         let file = fs::File::create(dir.join("recompressed.jpg")).unwrap();
         let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(file, 50);
         encoder
-            .encode(img.as_raw(), img.width(), img.height(), image::ExtendedColorType::Rgb8)
+            .encode(
+                img.as_raw(),
+                img.width(),
+                img.height(),
+                image::ExtendedColorType::Rgb8,
+            )
             .unwrap();
     }
 
@@ -3611,7 +3648,11 @@ fn test_scan_invalidates_stale_hashes_and_regroups_duplicates() {
     vault.scan(None).unwrap();
 
     // Should be grouped (same image, different compression)
-    assert_eq!(vault.groups().unwrap().len(), 1, "initial scan should group recompressed pair");
+    assert_eq!(
+        vault.groups().unwrap().len(),
+        1,
+        "initial scan should group recompressed pair"
+    );
 
     // Poison hashes: set a stale version so next scan invalidates
     {
@@ -3690,7 +3731,9 @@ fn test_scan_version_mismatch_clears_all_hashes_before_recompute() {
     // All photos should have fresh hashes (recomputed, not stale)
     let photos = vault.photos().unwrap();
     assert!(
-        photos.iter().all(|p| p.phash.is_some() && p.dhash.is_some()),
+        photos
+            .iter()
+            .all(|p| p.phash.is_some() && p.dhash.is_some()),
         "all photos should have recomputed hashes after version change"
     );
 }

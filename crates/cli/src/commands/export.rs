@@ -28,10 +28,7 @@ pub fn run(vault: &mut Vault, path: &Path, quality: u8) -> Result<()> {
             ExportProgress::Skipped { .. } => {
                 pb.inc(1);
             }
-            ExportProgress::Complete {
-                converted,
-                skipped,
-            } => {
+            ExportProgress::Complete { converted, skipped } => {
                 pb.finish_with_message(format!("{converted} converted, {skipped} skipped"));
             }
         }),

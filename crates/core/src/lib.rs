@@ -389,8 +389,7 @@ impl Vault {
         }
 
         // Build desired hashes set for cleanup
-        let desired_hashes: HashSet<String> =
-            to_save.iter().map(|p| p.sha256.clone()).collect();
+        let desired_hashes: HashSet<String> = to_save.iter().map(|p| p.sha256.clone()).collect();
 
         // Build targets: pure function, no I/O needed
         let targets: Vec<(&PhotoFile, PathBuf)> = to_save
@@ -417,26 +416,19 @@ impl Vault {
         let mut copied = 0usize;
         let mut skipped = 0usize;
         for (did_copy, photo, target) in &results {
-            if *did_copy {
-                copied += 1;
-                // Insert into manifest
-                let original_filename = photo
-                    .path
-                    .file_name()
-                    .unwrap_or_default()
-                    .to_string_lossy();
-                let exif_date = photo.exif.as_ref().and_then(|e| e.date.as_deref());
-                let camera_make = photo.exif.as_ref().and_then(|e| e.camera_make.as_deref());
-                let camera_model = photo.exif.as_ref().and_then(|e| e.camera_model.as_deref());
+            if *did_copy || !pack_manifest.contains(&photo.sha256).unwrap_or(true) {
+                let original_filename =
+                    photo.path.file_name().unwrap_or_default().to_string_lossy();
                 let _ = pack_manifest.insert_file(
                     &photo.sha256,
                     &original_filename,
                     photo.format.as_str(),
                     photo.size,
-                    exif_date,
-                    camera_make,
-                    camera_model,
+                    photo.exif.as_ref(),
                 );
+            }
+            if *did_copy {
+                copied += 1;
                 if let Some(ref mut cb) = progress_cb {
                     cb(vault_save::VaultSaveProgress::Copied {
                         source: photo.path.clone(),
@@ -445,27 +437,6 @@ impl Vault {
                 }
             } else {
                 skipped += 1;
-                // Ensure manifest entry exists for skipped (already present) files
-                if !pack_manifest.contains(&photo.sha256).unwrap_or(true) {
-                    let original_filename = photo
-                        .path
-                        .file_name()
-                        .unwrap_or_default()
-                        .to_string_lossy();
-                    let exif_date = photo.exif.as_ref().and_then(|e| e.date.as_deref());
-                    let camera_make = photo.exif.as_ref().and_then(|e| e.camera_make.as_deref());
-                    let camera_model =
-                        photo.exif.as_ref().and_then(|e| e.camera_model.as_deref());
-                    let _ = pack_manifest.insert_file(
-                        &photo.sha256,
-                        &original_filename,
-                        photo.format.as_str(),
-                        photo.size,
-                        exif_date,
-                        camera_make,
-                        camera_model,
-                    );
-                }
                 if let Some(ref mut cb) = progress_cb {
                     cb(vault_save::VaultSaveProgress::Skipped {
                         path: photo.path.clone(),
@@ -567,10 +538,7 @@ impl Vault {
         }
 
         if let Some(ref mut cb) = progress_cb {
-            cb(export::ExportProgress::Complete {
-                converted,
-                skipped,
-            });
+            cb(export::ExportProgress::Complete { converted, skipped });
         }
 
         Ok(())
