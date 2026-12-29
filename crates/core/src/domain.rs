@@ -166,6 +166,14 @@ pub struct Source {
     pub last_scanned: Option<i64>,
 }
 
+/// Interpret Unix seconds in UTC. Keep the date range used by existing catalogs
+/// so out-of-range values still select the original export and display fallbacks.
+pub fn catalog_time(seconds: i64) -> Option<time::UtcDateTime> {
+    time::UtcDateTime::from_unix_timestamp(seconds)
+        .ok()
+        .filter(|date| (-262_143..=262_142).contains(&date.year()))
+}
+
 /// Summary statistics for the catalog.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CatalogStats {

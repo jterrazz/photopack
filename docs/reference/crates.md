@@ -18,7 +18,7 @@ each crate.
 | EXIF          | `kamadak-exif`         | Date, camera, GPS, dimensions                     |
 | Parallel work | `rayon`                | Hashing, copying, converting                      |
 | Folders       | `walkdir`              | Walking a source, links followed                  |
-| Dates         | `chrono`               | The `YYYY/MM/DD` folders of an export             |
+| Dates         | `time`                 | UTC scan times and `YYYY/MM/DD` export folders    |
 | Serialization | `serde`                | The core's types, for another program to read     |
 | Errors        | `thiserror`, `anyhow`  | The core, then the command                        |
 

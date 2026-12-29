@@ -2,7 +2,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::domain::{DuplicateGroup, PhotoFile, PhotoFormat};
+use crate::domain::{catalog_time, DuplicateGroup, PhotoFile, PhotoFormat};
 use crate::error::Result;
 use crate::manifest::Manifest;
 
@@ -53,11 +53,8 @@ pub fn date_for_photo(photo: &PhotoFile) -> (u32, u32, u32) {
         }
     }
 
-    // Fallback to mtime
-    let dt = chrono::DateTime::from_timestamp(photo.mtime, 0)
-        .unwrap_or_else(|| chrono::DateTime::from_timestamp(0, 0).unwrap());
-    use chrono::Datelike;
-    (dt.year() as u32, dt.month(), dt.day())
+    let date = catalog_time(photo.mtime).unwrap_or(time::UtcDateTime::UNIX_EPOCH);
+    (date.year() as u32, date.month() as u32, date.day() as u32)
 }
 
 /// Build a content-addressable path: `pack_path/{sha256[..2]}/{sha256}.{ext}`
@@ -239,6 +236,20 @@ mod tests {
         assert_eq!(year, 2024);
         assert_eq!(month, 6);
         assert_eq!(day, 15);
+    }
+
+    #[test]
+    fn catalog_timestamp_fallback_preserves_export_dates() {
+        for (seconds, expected) in [
+            (-1, (1969, 12, 31)),
+            (951_782_400, (2000, 2, 29)),
+            (253_402_300_800, (10000, 1, 1)),
+            (8_210_266_876_799, (262142, 12, 31)),
+            (8_210_266_876_800, (1970, 1, 1)),
+            (i64::MIN, (1970, 1, 1)),
+        ] {
+            assert_eq!(date_for_photo(&make_photo(1, seconds)), expected);
+        }
     }
 
     // ── select_photos_to_export ─────────────────────────────────
