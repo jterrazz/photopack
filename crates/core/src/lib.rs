@@ -87,7 +87,7 @@ impl Vault {
         }
 
         let sources = self.catalog.list_sources()?;
-        let now = chrono::Utc::now().timestamp();
+        let now = time::UtcDateTime::now().unix_timestamp();
 
         for source in &sources {
             // Discover files

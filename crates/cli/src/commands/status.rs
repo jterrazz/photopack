@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use anyhow::Result;
 use comfy_table::{presets::UTF8_FULL, Cell, Color, ContentArrangement, Table};
-use photopack_core::domain::{DuplicateGroup, PhotoFile, Source};
+use photopack_core::domain::{catalog_time, DuplicateGroup, PhotoFile, Source};
 use photopack_core::Vault;
 
 /// Precomputed lookup data for rendering the status dashboard.
@@ -166,12 +166,7 @@ pub fn run(vault: &Vault) -> Result<()> {
         let ss = source_stats.get(&source.id);
         let count = ss.map(|s| s.photo_count).unwrap_or(0);
         let size = ss.map(|s| s.total_size).unwrap_or(0);
-        let scanned = match source.last_scanned {
-            Some(ts) => chrono::DateTime::from_timestamp(ts, 0)
-                .map(|dt| dt.format("%Y-%m-%d %H:%M:%S").to_string())
-                .unwrap_or_else(|| "unknown".to_string()),
-            None => "never".to_string(),
-        };
+        let scanned = format_last_scan(source.last_scanned);
         sources_table.add_row(vec![
             Cell::new(source.id),
             Cell::new(&name),
@@ -279,6 +274,26 @@ pub(crate) fn add_photo_row(
     table.add_row(row);
 }
 
+fn format_last_scan(scanned: Option<i64>) -> String {
+    let Some(seconds) = scanned else {
+        return "never".into();
+    };
+    let Some(date) = catalog_time(seconds) else {
+        return "unknown".into();
+    };
+    let (year, month, day) = date.to_calendar_date();
+    let (hour, minute, second) = date.as_hms();
+    let year = if (0..10_000).contains(&year) {
+        format!("{year:04}")
+    } else {
+        format!("{year:+05}")
+    };
+    format!(
+        "{year}-{:02}-{day:02} {hour:02}:{minute:02}:{second:02}",
+        u8::from(month)
+    )
+}
+
 pub(crate) fn source_display_name(source: &Source) -> String {
     source
         .path
@@ -305,6 +320,25 @@ mod tests {
 
     use super::*;
     use photopack_core::domain::{Confidence, PhotoFormat};
+
+    #[test]
+    fn catalog_timestamp_display_is_utc_and_preserves_unknown_dates() {
+        assert_eq!(format_last_scan(None), "never");
+        for (seconds, expected) in [
+            (-8_334_601_228_801, "unknown"),
+            (-8_334_601_228_800, "-262143-01-01 00:00:00"),
+            (-62_167_219_200, "0000-01-01 00:00:00"),
+            (-1, "1969-12-31 23:59:59"),
+            (0, "1970-01-01 00:00:00"),
+            (951_782_400, "2000-02-29 00:00:00"),
+            (253_402_300_800, "+10000-01-01 00:00:00"),
+            (8_210_266_876_799, "+262142-12-31 23:59:59"),
+            (8_210_266_876_800, "unknown"),
+            (i64::MAX, "unknown"),
+        ] {
+            assert_eq!(format_last_scan(Some(seconds)), expected);
+        }
+    }
 
     // ── format_size ─────────────────────────────────────────────────
 
